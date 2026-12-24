@@ -91,7 +91,7 @@ function saveSet(key,obj){try{localStorage.setItem(key,JSON.stringify(obj))}catc
 var likes=loadSet('ookaFeed.likes'),saved=loadSet('ookaFeed.saved');
 function toast(msg){$('toastText').textContent=msg;$('toast').className='';clearTimeout(toastTimer);toastTimer=setTimeout(function(){$('toast').className='hidden'},2400)}
 function current(){return items[idx]||null}
-function proxied(url){return SERVICE+'/proxy?url='+encodeURIComponent(url)}
+function proxied(url){if(/^http:\/\/127\.0\.0\.1:\d+\/stream\?/.test(url))return url;return SERVICE+'/proxy?url='+encodeURIComponent(url)}
 /* v1.1.2: Mixkit 720 only, enforced in the app too so a stale service or
    cached feed.json can never bring Coverr (TV failures) back. */
 function isMixkit720(it){return !!(it&&it.source==='mixkit'&&/^https:\/\/assets\.mixkit\.co\/videos\/(\d+)\/\1-720\.mp4$/.test(it.videoUrl||''))}
@@ -316,7 +316,7 @@ function cycleCategory(dir){
 }
 function useItems(list,note){
   var playable=[],so=0,i;
-  for(i=0;i<list.length;i++){if(isMixkit720(list[i]))playable.push(list[i]);else so++}
+  for(i=0;i<list.length;i++){if(isMixkit720(list[i])||(list[i].social&&/^http:\/\/127\.0\.0\.1:\d+\/stream\?id=/.test(list[i].videoUrl||'')))playable.push(list[i]);else so++}
   shareOnly=0; /* non-Mixkit items are dropped, not share-only (v1.1.2) */
   allItems=playable.length?playable:FALLBACK;
   if(!categories.length){
