@@ -32,11 +32,13 @@ var url = require('url');
 var HOST = '127.0.0.1';
 var PORT = parseInt(process.env.OOKA_FEED_PORT, 10) || 8100;
 var FEED_JSON_URL = process.env.OOKA_FEED_URL ||
-  'https://raw.githubusercontent.com/ayman-mamdoh/ooka-feed/main/feed.json?v=132' /* jsDelivr @main served stale v3 feed (0 social) on 2026-12-24 */;
+  'https://raw.githubusercontent.com/ayman-mamdoh/ooka-feed/main/feed.json?v=133' /* jsDelivr @main served stale v3 feed (0 social) on 2026-12-24 */;
 var CACHE_MS = 10 * 60 * 1000;
 var MAX_REDIRECTS = 5;
 var MAX_JSON_BYTES = 4 * 1024 * 1024; /* feed.json cap */
 
+function abortReq(r){try{if(r.destroy)r.destroy();else if(r.abort)r.abort();}catch(e){}}
+process.on('uncaughtException',function(e){try{console.log('Ooka Feed uncaught: '+(e&&e.message));}catch(x){}});
 var FALLBACK_SOCIAL_URLS = ["https://www.instagram.com/reel/DhU5yXNTPhg/", "https://facebook.com/reel/2624101188070035/", "https://www.tiktok.com/@aminuteofenglish/video/7722758531228683533/", "https://facebook.com/reel/1391000719693675/", "https://www.instagram.com/reel/DhUaA3CBv3L/", "https://www.tiktok.com/@aminuteofenglish/video/7722581464587439374/", "https://www.instagram.com/reel/DhTU8avOdnu/", "https://facebook.com/reel/1753228746588486/", "https://www.instagram.com/reel/DhTAOAdOSED/", "https://facebook.com/reel/1515331897196937/", "https://facebook.com/reel/1699763898360655/", "https://www.instagram.com/reel/DhSuyrFPgSr/", "https://facebook.com/reel/1666832801600277/", "https://www.instagram.com/reel/DhSUlFcOK7S/", "https://facebook.com/reel/1394643619295171/", "https://facebook.com/reel/3011282065922844/", "https://www.instagram.com/reel/DhR1WaqODwE/", "https://facebook.com/reel/1158135263754030/", "https://facebook.com/reel/993119610344944/", "https://www.instagram.com/reel/DhQJ27wzNaA/", "https://facebook.com/reel/1745002510524175/", "https://www.instagram.com/reel/DhPwEgwTHWO/", "https://facebook.com/reel/1548049060512370/", "https://facebook.com/reel/1156251950568388/"];
 
 function corsHeaders(extra) {
@@ -74,7 +76,7 @@ function fetchText(target, redirectsLeft, cb) {
     hostname: parsed.hostname,
     port: parsed.port || (parsed.protocol === 'https:' ? 443 : 80),
     path: parsed.path || '/',
-    headers: { 'User-Agent': 'OokaFeed/1.3.2 (Tizen TV)', 'Accept': 'application/json, application/rss+xml, text/xml, */*' }
+    headers: { 'User-Agent': 'OokaFeed/1.3.3 (Tizen TV)', 'Accept': 'application/json, application/rss+xml, text/xml, */*' }
   }, function (up) {
     var status = up.statusCode || 0;
     if (status >= 300 && status < 400 && up.headers.location && redirectsLeft > 0) {
@@ -88,17 +90,17 @@ function fetchText(target, redirectsLeft, cb) {
     var chunks = [], total = 0, done = false;
     up.on('data', function (c) {
       total += c.length;
-      if (total > MAX_JSON_BYTES && !done) { done = true; req.destroy(); fin(new Error('too large')); return; }
+      if (total > MAX_JSON_BYTES && !done) { done = true; abortReq(req); fin(new Error('too large')); return; }
       chunks.push(c);
     });
     up.on('end', function () { if (!done) { done = true; fin(null, Buffer.concat(chunks).toString('utf8'), target); } });
     up.on('error', function (e) { if (!done) { done = true; fin(e); } });
   });
   req.on('error', function (e) { fin(e); });
-  req.setTimeout(6000, function () { req.destroy(); fin(new Error('timeout')); });
+  req.setTimeout(6000, function () { abortReq(req); fin(new Error('timeout')); });
 }
 
-/* v1.3.2 social only. */
+/* v1.3.3 social only. */
 function cleanItem(raw, sourceName) {
   if (!raw || typeof raw !== 'object') return null;
   var videoUrl = typeof raw.videoUrl === 'string' ? raw.videoUrl : '';
@@ -121,7 +123,7 @@ function cleanItem(raw, sourceName) {
     duration: parseInt(raw.duration, 10) || 0,
     playable: !!videoUrl
   };
-  return null; /* v1.3.2 social only: direct/general items dropped */
+  return null; /* v1.3.3 social only: direct/general items dropped */
 }
 
 function decodeEntities(s) {
@@ -139,8 +141,8 @@ var CATEGORIES = [
 ];
 
 
-/* ===== Social reels resolver v1.3.2 (prototype, live-tested 2026-12-24) ===== */
-var SOCIAL_UA = 'Mozilla/5.0 (SMART-TV; Linux; Tizen 4.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/2.1 TV Safari/537.36 OokaFeed/1.3.2';
+/* ===== Social reels resolver v1.3.3 (prototype, live-tested 2026-12-24) ===== */
+var SOCIAL_UA = 'Mozilla/5.0 (SMART-TV; Linux; Tizen 4.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/2.1 TV Safari/537.36 OokaFeed/1.3.3';
 
 function socialFetch(target, headers, redirects, cb) {
   var p; try { p = url.parse(target); } catch (e) { p = null; }
@@ -156,7 +158,7 @@ function socialFetch(target, headers, redirects, cb) {
       up.resume(); return socialFetch(url.resolve(target, up.headers.location), headers, redirects - 1, cb);
     }
     var chunks = [], total = 0;
-    up.on('data', function (c) { total += c.length; if (total > 6 * 1024 * 1024) { req.destroy(); fin(new Error('too large')); return; } chunks.push(c); });
+    up.on('data', function (c) { total += c.length; if (total > 6 * 1024 * 1024) { abortReq(req); fin(new Error('too large')); return; } chunks.push(c); });
     up.on('end', function () {
       var text = Buffer.concat(chunks).toString('utf8');
       if (st < 200 || st >= 300) return fin(new Error('http ' + st + ' ' + text.slice(0, 160).replace(/\s+/g, ' ')));
@@ -165,7 +167,7 @@ function socialFetch(target, headers, redirects, cb) {
     up.on('error', fin);
   });
   req.on('error', fin);
-  req.setTimeout(8000, function () { req.destroy(); fin(new Error('timeout')); });
+  req.setTimeout(8000, function () { abortReq(req); fin(new Error('timeout')); });
 }
 function unescapeJson(s) {
   return String(s || '').replace(/\\\\\//g, '/').replace(/\\u0026/gi, '&').replace(/\\u002f/gi, '/').replace(/\\\//g, '/')
@@ -324,7 +326,7 @@ function buildFeed(force, limit, cb) {
       return { id: c.id, nameAr: c.nameAr, count: n };
     });
     status.ms = Date.now() - startedAt;
-    var payload = { app: 'Ooka Feed', version: '1.3.2', generatedAt: new Date().toISOString(), sources: status, categories: cats, items: items };
+    var payload = { app: 'Ooka Feed', version: '1.3.3', generatedAt: new Date().toISOString(), sources: status, categories: cats, items: items };
     cacheByLimit[limit] = { at: Date.now(), payload: payload };
     cb(null, payload);
   }
@@ -397,7 +399,7 @@ function proxyRequest(req, res, target, redirectsLeft, extraHeaders) {
   if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) {
     return sendJson(res, 400, { error: 'bad url' });
   }
-  var headers = { 'User-Agent': 'OokaFeed/1.3.2 (Tizen TV)', 'Accept': '*/*' };
+  var headers = { 'User-Agent': 'OokaFeed/1.3.3 (Tizen TV)', 'Accept': '*/*' };
   if (req.headers.range) headers.Range = req.headers.range;
   if (extraHeaders) for (var hk in extraHeaders) if (extraHeaders[hk]) headers[hk] = extraHeaders[hk];
   var lib = parsed.protocol === 'https:' ? https : http;
@@ -424,8 +426,8 @@ function proxyRequest(req, res, target, redirectsLeft, extraHeaders) {
     up.on('error', function () { try { res.end(); } catch (e) {} });
   });
   upReq.on('error', function () { sendJson(res, 502, { error: 'upstream error' }); });
-  upReq.setTimeout(120000, function () { upReq.destroy(); });
-  req.on('close', function () { try { upReq.destroy(); } catch (e) {} });
+  upReq.setTimeout(120000, function () { abortReq(upReq); });
+  req.on('close', function () { try { abortReq(upReq); } catch (e) {} });
   upReq.end();
 }
 
@@ -433,7 +435,7 @@ var server = http.createServer(function (req, res) {
   var parsed = url.parse(req.url || '/', true);
   var path = parsed.pathname || '/';
   if (req.method === 'OPTIONS') { res.writeHead(204, corsHeaders({})); return res.end(); }
-  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.3.2' });
+  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.3.3' });
   if (path === '/feed') {
     return buildFeed(parsed.query.refresh === '1', parsed.query.limit, function (err, payload) {
       if (err) return sendJson(res, 502, { error: err.message });
@@ -454,6 +456,16 @@ var server = http.createServer(function (req, res) {
   sendJson(res, 404, { error: 'not found' });
 });
 
-server.listen(PORT, HOST, function () {
-  console.log('Ooka Feed service on http://' + HOST + ':' + PORT);
+server.on('error', function (err) {
+  if (err && err.code === 'EADDRINUSE') {
+    /* Old instance still holds 8100: try 8101 (app probes both). */
+    PORT = 8101;
+    try { server.listen(PORT, HOST); } catch (e) {}
+    return;
+  }
+  try { console.log('Ooka Feed service error: ' + (err && err.code || 'unknown')); } catch (e) {}
 });
+server.listen(PORT, HOST, function () {
+  try { console.log('Ooka Feed service on http://' + HOST + ':' + PORT); } catch (e) {}
+});
+module.exports = server;
