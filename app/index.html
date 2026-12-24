@@ -79,7 +79,7 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
 <script>
 'use strict';
 var SERVICE='http://127.0.0.1:8100';
-var FALLBACK=[{"id": "mixkit-51792", "title": "Road that passes through the rugged relief of a desert.", "author": "Mixkit", "source": "mixkit", "category": "travel", "categoryAr": "سفر", "videoUrl": "https://assets.mixkit.co/videos/51792/51792-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/51792/51792-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 22, "playable": true}, {"id": "mixkit-1170", "title": "Sun setting or rising over palm trees.", "author": "Mixkit", "source": "mixkit", "category": "general", "categoryAr": "عام", "videoUrl": "https://assets.mixkit.co/videos/1170/1170-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/1170/1170-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 34, "playable": true}, {"id": "mixkit-51506", "title": "Aerial view of sea waves crash at a rock .", "author": "Mixkit", "source": "mixkit", "category": "sea", "categoryAr": "بحر وشاطئ", "videoUrl": "https://assets.mixkit.co/videos/51506/51506-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/51506/51506-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 25, "playable": true}, {"id": "mixkit-1548", "title": "Panting dog.", "author": "Mixkit", "source": "mixkit", "category": "animals", "categoryAr": "حيوانات", "videoUrl": "https://assets.mixkit.co/videos/1548/1548-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/1548/1548-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 15, "playable": true}, {"id": "mixkit-51502", "title": "Overhead view of a rocky coast and waves crashing.", "author": "Mixkit", "source": "mixkit", "category": "nature", "categoryAr": "طبيعة", "videoUrl": "https://assets.mixkit.co/videos/51502/51502-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/51502/51502-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 16, "playable": true}, {"id": "mixkit-12171", "title": "Serving Parmesan cheese in spaghetti bolognese close up engraving.", "author": "Mixkit", "source": "mixkit", "category": "food", "categoryAr": "أكل وشرب", "videoUrl": "https://assets.mixkit.co/videos/12171/12171-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/12171/12171-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 15, "playable": true}, {"id": "mixkit-51283", "title": "Silhouette of a dancer in a performance on a colorful background.", "author": "Mixkit", "source": "mixkit", "category": "people", "categoryAr": "ناس", "videoUrl": "https://assets.mixkit.co/videos/51283/51283-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/51283/51283-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 15, "playable": true}, {"id": "mixkit-49878", "title": "Big city at night from an aerial shot.", "author": "Mixkit", "source": "mixkit", "category": "city", "categoryAr": "مدينة", "videoUrl": "https://assets.mixkit.co/videos/49878/49878-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/49878/49878-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 14, "playable": true}, {"id": "mixkit-3351", "title": "Tourists skiing on a snowy slope in Canada.", "author": "Mixkit", "source": "mixkit", "category": "travel", "categoryAr": "سفر", "videoUrl": "https://assets.mixkit.co/videos/3351/3351-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/3351/3351-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 15, "playable": true}, {"id": "mixkit-1197", "title": "Wooden pier over a body of water.", "author": "Mixkit", "source": "mixkit", "category": "general", "categoryAr": "عام", "videoUrl": "https://assets.mixkit.co/videos/1197/1197-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/1197/1197-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 22, "playable": true}, {"id": "mixkit-42736", "title": "Woman petting her dog on the lawn.", "author": "Mixkit", "source": "mixkit", "category": "animals", "categoryAr": "حيوانات", "videoUrl": "https://assets.mixkit.co/videos/42736/42736-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/42736/42736-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 13, "playable": true}, {"id": "mixkit-40657", "title": "Meadow covered with grass and trees in the blazing sun.", "author": "Mixkit", "source": "mixkit", "category": "nature", "categoryAr": "طبيعة", "videoUrl": "https://assets.mixkit.co/videos/40657/40657-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/40657/40657-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 8, "playable": true}];
+var FALLBACK=[]; /* v1.3.0 social only: no embedded general clips */
 function $(id){return document.getElementById(id)}
 var vid=$('vid'),items=[],allItems=[],categories=[],catIdx=0,idx=0,shareOnly=0,exitArmed=false,toastTimer=null;
 var muted=false,soundUnlocked=false,usingAvplay=false,paused=false,attempts=[],attemptIdx=0,attemptToken=0,attemptTimer=null;
@@ -92,9 +92,8 @@ var likes=loadSet('ookaFeed.likes'),saved=loadSet('ookaFeed.saved');
 function toast(msg){$('toastText').textContent=msg;$('toast').className='';clearTimeout(toastTimer);toastTimer=setTimeout(function(){$('toast').className='hidden'},2400)}
 function current(){return items[idx]||null}
 function proxied(url){if(/^http:\/\/127\.0\.0\.1:\d+\/stream\?/.test(url))return url;return SERVICE+'/proxy?url='+encodeURIComponent(url)}
-/* v1.1.2: Mixkit 720 only, enforced in the app too so a stale service or
-   cached feed.json can never bring Coverr (TV failures) back. */
-function isMixkit720(it){return !!(it&&it.source==='mixkit'&&/^https:\/\/assets\.mixkit\.co\/videos\/(\d+)\/\1-720\.mp4$/.test(it.videoUrl||''))}
+/* v1.3.0 social only, enforced in app too. */
+function isSocial(it){return !!(it&&it.social&&/^(facebook|instagram|tiktok|x)$/.test(it.source||'')&&/^http:\/\/127\.0\.0\.1:\d+\/stream\?id=/.test(it.videoUrl||''))}
 function hasAvplay(){try{return !!(window.webapis&&webapis.avplay&&typeof webapis.avplay.open==='function')}catch(e){return false}}
 function applyMute(){
   try{vid.muted=muted;vid.volume=muted?0:1}catch(e){}
@@ -227,7 +226,7 @@ function start(i){
   vid.poster=it.poster||'';
   /* Attempt order v1.1.2: AVPlay proxy -> AVPlay direct -> HTML5 proxy ->
      HTML5 direct. AVPlay (hardware decode) first: HTML5-first stalled on
-     many Mixkit 720 files (3-12MB) on Tizen 4; proxy first so the service
+     large social files on Tizen 4; proxy first so the service
      handles Range/redirects. Longer timeouts (30s AVPlay / 25s HTML5):
      15s was too short for these files on a slow first fetch. */
   attempts=[];
@@ -316,32 +315,45 @@ function cycleCategory(dir){
 }
 function useItems(list,note){
   var playable=[],so=0,i;
-  for(i=0;i<list.length;i++){if(isMixkit720(list[i])||(list[i].social&&/^http:\/\/127\.0\.0\.1:\d+\/stream\?id=/.test(list[i].videoUrl||'')))playable.push(list[i]);else so++}
-  shareOnly=0; /* non-Mixkit items are dropped, not share-only (v1.1.2) */
-  allItems=playable.length?playable:FALLBACK;
+  for(i=0;i<list.length;i++){if(isSocial(list[i]))playable.push(list[i]);else so++}
+  shareOnly=0; /* non-social items are dropped (v1.3.0) */
+  allItems=playable;
   if(!categories.length){
     var seen={};categories=[{id:'all',nameAr:'الكل',count:allItems.length}];
     allItems.forEach(function(x){if(x.category&&!seen[x.category]){seen[x.category]=1;
       categories.push({id:x.category,nameAr:x.categoryAr||x.category,count:allItems.filter(function(y){return y.category===x.category}).length})}});
   }else{
-    categories=categories.map(function(c){return{id:c.id,nameAr:c.nameAr,count:c.id==='all'?allItems.length:allItems.filter(function(y){return y.category===c.id}).length}});
+    categories=[{id:'all',nameAr:'الكل'},{id:'facebook',nameAr:'فيسبوك'},{id:'instagram',nameAr:'إنستجرام'},{id:'tiktok',nameAr:'تيك توك'},{id:'x',nameAr:'إكس'}].map(function(c){return{id:c.id,nameAr:c.nameAr,count:c.id==='all'?allItems.length:allItems.filter(function(y){return y.category===c.id}).length}});
   }
   items=allItems;catIdx=0;
+  if(!allItems.length){$('loadingText').textContent='مفيش ريلز متاحة دلوقتي — اضغط 0 للتحديث';$('loading').className='';if(note)toast(note);return}
   $('loading').className='hidden';
   if(note)toast(note);
   start(0);
 }
-function loadFeed(refresh){
+function loadFeed(refresh,silent){
   var done=false;
-  var timer=setTimeout(function(){if(!done){done=true;useItems(FALLBACK,'الخدمة مش شغالة — عينات مدمجة')}},25000); /* live Mixkit refresh + slow TV network */
+  var timer=setTimeout(function(){if(!done){done=true;useItems(FALLBACK,'الخدمة مش شغالة — اضغط 0 للتحديث')}},90000); /* resolving 24 social reels + slow TV network */
   try{
     fetch(SERVICE+'/feed'+(refresh?'?refresh=1':'')).then(function(r){return r.json()}).then(function(doc){
       if(done)return;done=true;clearTimeout(timer);
       if(doc&&doc.categories&&doc.categories.length)categories=doc.categories;
-      useItems((doc&&doc.items)||[],refresh?'اتحدث الفيد ✓':'');
+      if(silent&&allItems.length&&doc&&doc.items&&doc.items.length){
+        var curId=current()?current().id:'',curCat=categories[catIdx]?categories[catIdx].id:'all';
+        var fresh=doc.items.filter(isSocial);
+        if(fresh.length){allItems=fresh;
+          categories=[{id:'all',nameAr:'الكل'},{id:'facebook',nameAr:'فيسبوك'},{id:'instagram',nameAr:'إنستجرام'},{id:'tiktok',nameAr:'تيك توك'},{id:'x',nameAr:'إكس'}].map(function(c){return{id:c.id,nameAr:c.nameAr,count:c.id==='all'?allItems.length:allItems.filter(function(y){return y.category===c.id}).length}});
+          catIdx=0;for(var ci=0;ci<categories.length;ci++)if(categories[ci].id===curCat)catIdx=ci;
+          items=(curCat==='all')?allItems:allItems.filter(function(x){return x.category===curCat});
+          if(!items.length)items=allItems;
+          for(var ii=0;ii<items.length;ii++)if(items[ii].id===curId){idx=ii;break}
+          render();return;
+        }
+      }
+      useItems((doc&&doc.items)||[],refresh&&!silent?'اتحدث الفيد ✓':'');
     }).catch(function(){
       if(done)return;done=true;clearTimeout(timer);
-      useItems(FALLBACK,'الخدمة مش شغالة — عينات مدمجة');
+      useItems(FALLBACK,'الخدمة مش شغالة — اضغط 0 للتحديث');
     });
   }catch(e){clearTimeout(timer);useItems(FALLBACK,'عينات مدمجة')}
 }
@@ -411,6 +423,7 @@ function registerKeys(){
 }
 registerKeys();
 loadFeed(false);
+setInterval(function(){loadFeed(true,true)},10*60*1000); /* auto-refresh social reels */
 </script>
 </body>
 </html>
