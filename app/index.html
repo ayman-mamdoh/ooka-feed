@@ -52,6 +52,8 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
     <div><span class="dot yellow"></span>أصفر: حفظ</div>
     <div><span class="dot blue"></span>أزرق: كتم</div>
     <div>CH+/CH- : التالي/السابق</div>
+    <div>يمين/يسار: التصنيف</div>
+    <div>0 : تحديث الفيد</div>
   </div>
   <div id="meta">
     <div id="title"></div>
@@ -74,13 +76,9 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
 <script>
 'use strict';
 var SERVICE='http://127.0.0.1:8100';
-var FALLBACK=[
- {"id": "sample-audio-5s", "title": "عينة بصوت 1 (5 ثواني)", "author": "samplelib", "source": "sample", "videoUrl": "https://download.samplelib.com/mp4/sample-5s.mp4", "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts", "playable": true},
- {"id": "sample-audio-10s", "title": "عينة بصوت 2 (10 ثواني)", "author": "samplelib", "source": "sample", "videoUrl": "https://download.samplelib.com/mp4/sample-10s.mp4", "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts", "playable": true},
- {"id": "sample-audio-15s", "title": "عينة بصوت 3 (15 ثانية)", "author": "samplelib", "source": "sample", "videoUrl": "https://download.samplelib.com/mp4/sample-15s.mp4", "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts", "playable": true}
-];
+var FALLBACK=[{"id": "coverr-coverr-train-in-the-woods-2841", "title": "Train in the woods", "author": "Coverr", "source": "coverr", "category": "nature", "categoryAr": "طبيعة", "videoUrl": "https://cdn.coverr.co/videos/coverr-train-in-the-woods-2841/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-train-in-the-woods-2841/thumbnail?width=480", "width": 640, "height": 1136, "duration": 21, "playable": true}, {"id": "coverr-coverr-waves-crashing-near-the-coast-4158", "title": "Waves crashing near the coast", "author": "Coverr", "source": "coverr", "category": "sea", "categoryAr": "بحر وشاطئ", "videoUrl": "https://cdn.coverr.co/videos/coverr-waves-crashing-near-the-coast-4158/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-waves-crashing-near-the-coast-4158/thumbnail?width=480", "width": 640, "height": 1136, "duration": 37, "playable": true}, {"id": "coverr-coverr-overhead-view-of-the-highway-8903", "title": "Overhead view of the highway", "author": "Coverr", "source": "coverr", "category": "city", "categoryAr": "مدينة", "videoUrl": "https://cdn.coverr.co/videos/coverr-overhead-view-of-the-highway-8903/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-overhead-view-of-the-highway-8903/thumbnail?width=480", "width": 640, "height": 1136, "duration": 13, "playable": true}, {"id": "coverr-coverr-a-girl-spends-time-at-an-outdoor-caf-1287", "title": "A girl spends time at an outdoor café", "author": "Coverr", "source": "coverr", "category": "people", "categoryAr": "ناس", "videoUrl": "https://cdn.coverr.co/videos/coverr-a-girl-spends-time-at-an-outdoor-caf-1287/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-a-girl-spends-time-at-an-outdoor-caf-1287/thumbnail?width=480", "width": 640, "height": 1136, "duration": 23, "playable": true}, {"id": "coverr-coverr-berries-5610", "title": "Berries", "author": "Coverr", "source": "coverr", "category": "food", "categoryAr": "أكل وشرب", "videoUrl": "https://cdn.coverr.co/videos/coverr-berries-5610/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-berries-5610/thumbnail?width=480", "width": 640, "height": 1136, "duration": 18, "playable": true}, {"id": "coverr-coverr-horse-and-carriage-on-the-road-2876", "title": "Horse and carriage on the road", "author": "Coverr", "source": "coverr", "category": "animals", "categoryAr": "حيوانات", "videoUrl": "https://cdn.coverr.co/videos/coverr-horse-and-carriage-on-the-road-2876/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-horse-and-carriage-on-the-road-2876/thumbnail?width=480", "width": 640, "height": 1136, "duration": 18, "playable": true}, {"id": "mixkit-51792", "title": "Road that passes through the rugged relief of a desert.", "author": "Mixkit", "source": "mixkit", "category": "travel", "categoryAr": "سفر", "videoUrl": "https://assets.mixkit.co/videos/51792/51792-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/51792/51792-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 22, "playable": true}, {"id": "coverr-coverr-timelapse-journey-in-sweden-2075", "title": "Timelapse journey in Sweden", "author": "Coverr", "source": "coverr", "category": "general", "categoryAr": "عام", "videoUrl": "https://cdn.coverr.co/videos/coverr-timelapse-journey-in-sweden-2075/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-timelapse-journey-in-sweden-2075/thumbnail?width=480", "width": 640, "height": 1136, "duration": 16, "playable": true}, {"id": "coverr-coverr-sun-shining-on-the-leaves-4502", "title": "Sun shining on the leaves", "author": "Coverr", "source": "coverr", "category": "nature", "categoryAr": "طبيعة", "videoUrl": "https://cdn.coverr.co/videos/coverr-sun-shining-on-the-leaves-4502/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-sun-shining-on-the-leaves-4502/thumbnail?width=480", "width": 640, "height": 1136, "duration": 20, "playable": true}, {"id": "coverr-coverr-a-lake-near-mountains-9570", "title": "A lake near mountains", "author": "Coverr", "source": "coverr", "category": "sea", "categoryAr": "بحر وشاطئ", "videoUrl": "https://cdn.coverr.co/videos/coverr-a-lake-near-mountains-9570/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-a-lake-near-mountains-9570/thumbnail?width=480", "width": 640, "height": 1136, "duration": 15, "playable": true}, {"id": "coverr-coverr-underground-subway-arrival-6847", "title": "Underground subway arrival", "author": "Coverr", "source": "coverr", "category": "city", "categoryAr": "مدينة", "videoUrl": "https://cdn.coverr.co/videos/coverr-underground-subway-arrival-6847/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-underground-subway-arrival-6847/thumbnail?width=480", "width": 640, "height": 1136, "duration": 15, "playable": true}, {"id": "coverr-coverr-a-guy-picking-up-trash-at-the-beach-9233", "title": "A guy picking up trash at the beach", "author": "Coverr", "source": "coverr", "category": "people", "categoryAr": "ناس", "videoUrl": "https://cdn.coverr.co/videos/coverr-a-guy-picking-up-trash-at-the-beach-9233/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-a-guy-picking-up-trash-at-the-beach-9233/thumbnail?width=480", "width": 640, "height": 1136, "duration": 24, "playable": true}];
 function $(id){return document.getElementById(id)}
-var vid=$('vid'),items=[],idx=0,shareOnly=0,exitArmed=false,toastTimer=null;
+var vid=$('vid'),items=[],allItems=[],categories=[],catIdx=0,idx=0,shareOnly=0,exitArmed=false,toastTimer=null;
 var muted=false,soundUnlocked=false,usingAvplay=false,paused=false,attempts=[],attemptIdx=0,attemptToken=0,attemptTimer=null;
 function loadSet(key){try{return JSON.parse(localStorage.getItem(key)||'{}')}catch(e){return{}}}
 function saveSet(key,obj){try{localStorage.setItem(key,JSON.stringify(obj))}catch(e){}}
@@ -109,7 +107,7 @@ function render(){
   var it=current();if(!it)return;
   $('counter').textContent=(idx+1)+' / '+items.length+(shareOnly?'  •  +'+shareOnly+' للمشاركة فقط':'');
   $('title').textContent=it.title||'';
-  $('author').textContent=(it.author||'')+(it.source?'  •  '+it.source:'');
+  $('author').textContent=(it.author||'')+(it.categoryAr?'  •  '+it.categoryAr:'');
   $('likeBadge').className='badge'+(likes[it.id]?' on':'');
   $('saveBadge').className='badge save'+(saved[it.id]?' on':'');
   $('muteBadge').textContent=muted?'الصوت مكتوم — OK أو الأزرق للصوت':'الصوت شغال — الأزرق للكتم';
@@ -230,22 +228,44 @@ vid.addEventListener('timeupdate',function(){
 });
 vid.addEventListener('error',function(){if(!usingAvplay)failAttempt(attemptToken,'html5 error')});
 vid.addEventListener('playing',function(){clearTimeout(attemptTimer);applyMute()});
+function applyCategory(){
+  var cat=categories[catIdx]||{id:'all',nameAr:'الكل'};
+  items=(cat.id==='all')?allItems:allItems.filter(function(x){return x.category===cat.id});
+  if(!items.length)items=allItems;
+  toast('التصنيف: '+cat.nameAr+' ('+items.length+')');
+  start(0);
+}
+function cycleCategory(dir){
+  if(!categories.length)return;
+  catIdx=((catIdx+dir)%categories.length+categories.length)%categories.length;
+  /* skip empty categories */
+  var guard=0;
+  while(categories[catIdx].count===0&&guard<categories.length){catIdx=((catIdx+dir)%categories.length+categories.length)%categories.length;guard++}
+  applyCategory();
+}
 function useItems(list,note){
   var playable=[],so=0,i;
   for(i=0;i<list.length;i++){if(list[i]&&list[i].videoUrl)playable.push(list[i]);else so++}
   shareOnly=so;
-  items=playable.length?playable:FALLBACK;
+  allItems=playable.length?playable:FALLBACK;
+  if(!categories.length){
+    var seen={};categories=[{id:'all',nameAr:'الكل',count:allItems.length}];
+    allItems.forEach(function(x){if(x.category&&!seen[x.category]){seen[x.category]=1;
+      categories.push({id:x.category,nameAr:x.categoryAr||x.category,count:allItems.filter(function(y){return y.category===x.category}).length})}});
+  }
+  items=allItems;catIdx=0;
   $('loading').className='hidden';
   if(note)toast(note);
   start(0);
 }
-function loadFeed(){
+function loadFeed(refresh){
   var done=false;
-  var timer=setTimeout(function(){if(!done){done=true;useItems(FALLBACK,'الخدمة مش شغالة — عينات مدمجة')}},6000);
+  var timer=setTimeout(function(){if(!done){done=true;useItems(FALLBACK,'الخدمة مش شغالة — عينات مدمجة')}},25000); /* live Coverr+Mixkit refresh takes ~6s */
   try{
-    fetch(SERVICE+'/feed').then(function(r){return r.json()}).then(function(doc){
+    fetch(SERVICE+'/feed'+(refresh?'?refresh=1':'')).then(function(r){return r.json()}).then(function(doc){
       if(done)return;done=true;clearTimeout(timer);
-      useItems((doc&&doc.items)||[],'');
+      if(doc&&doc.categories&&doc.categories.length)categories=doc.categories;
+      useItems((doc&&doc.items)||[],refresh?'اتحدث الفيد ✓':'');
     }).catch(function(){
       if(done)return;done=true;clearTimeout(timer);
       useItems(FALLBACK,'الخدمة مش شغالة — عينات مدمجة');
@@ -272,6 +292,9 @@ function normalize(e){
 function handle(code){
   if(code===427||code===40)next();               /* CH+ / Down */
   else if(code===428||code===38)prev();          /* CH- / Up */
+  else if(code===39)cycleCategory(1);            /* Right: next category */
+  else if(code===37)cycleCategory(-1);           /* Left: prev category */
+  else if(code===48||code===457){toast('جارٍ تحديث الفيد…');loadFeed(true)} /* 0 / Info */
   else if(code===403)toggleLike();               /* red */
   else if(code===404){shareOpen()?closeShare():openShare()} /* green */
   else if(code===405)toggleSave();               /* yellow */
@@ -313,7 +336,7 @@ function registerKeys(){
   }catch(e){}
 }
 registerKeys();
-loadFeed();
+loadFeed(false);
 </script>
 </body>
 </html>
