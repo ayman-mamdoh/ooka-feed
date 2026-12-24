@@ -35,13 +35,9 @@ var FEED_JSON_URL = process.env.OOKA_FEED_URL ||
   'https://cdn.jsdelivr.net/gh/ayman-mamdoh/ooka-feed@main/feed.json';
 var CACHE_MS = 10 * 60 * 1000;
 var MAX_REDIRECTS = 5;
-var MAX_JSON_BYTES = 9 * 1024 * 1024; /* Coverr vertical page is ~6.4MB HTML */
+var MAX_JSON_BYTES = 4 * 1024 * 1024; /* Mixkit vertical page is ~175KB HTML */
 
-var SAMPLE_ITEMS = [
-  {"id": "sample-audio-5s", "title": "عينة بصوت 1 (5 ثواني)", "author": "samplelib", "source": "sample", "videoUrl": "https://download.samplelib.com/mp4/sample-5s.mp4", "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts"},
-  {"id": "sample-audio-10s", "title": "عينة بصوت 2 (10 ثواني)", "author": "samplelib", "source": "sample", "videoUrl": "https://download.samplelib.com/mp4/sample-10s.mp4", "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts"},
-  {"id": "sample-audio-15s", "title": "عينة بصوت 3 (15 ثانية)", "author": "samplelib", "source": "sample", "videoUrl": "https://download.samplelib.com/mp4/sample-15s.mp4", "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts"}
-];
+var SAMPLE_ITEMS = [{"id": "mixkit-51792", "title": "Road that passes through the rugged relief of a desert.", "author": "Mixkit", "source": "mixkit", "category": "travel", "categoryAr": "سفر", "videoUrl": "https://assets.mixkit.co/videos/51792/51792-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/51792/51792-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 22, "playable": true}, {"id": "mixkit-1170", "title": "Sun setting or rising over palm trees.", "author": "Mixkit", "source": "mixkit", "category": "general", "categoryAr": "عام", "videoUrl": "https://assets.mixkit.co/videos/1170/1170-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/1170/1170-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 34, "playable": true}, {"id": "mixkit-51506", "title": "Aerial view of sea waves crash at a rock .", "author": "Mixkit", "source": "mixkit", "category": "sea", "categoryAr": "بحر وشاطئ", "videoUrl": "https://assets.mixkit.co/videos/51506/51506-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/51506/51506-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 25, "playable": true}, {"id": "mixkit-1548", "title": "Panting dog.", "author": "Mixkit", "source": "mixkit", "category": "animals", "categoryAr": "حيوانات", "videoUrl": "https://assets.mixkit.co/videos/1548/1548-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/1548/1548-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 15, "playable": true}, {"id": "mixkit-51502", "title": "Overhead view of a rocky coast and waves crashing.", "author": "Mixkit", "source": "mixkit", "category": "nature", "categoryAr": "طبيعة", "videoUrl": "https://assets.mixkit.co/videos/51502/51502-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/51502/51502-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 16, "playable": true}, {"id": "mixkit-12171", "title": "Serving Parmesan cheese in spaghetti bolognese close up engraving.", "author": "Mixkit", "source": "mixkit", "category": "food", "categoryAr": "أكل وشرب", "videoUrl": "https://assets.mixkit.co/videos/12171/12171-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/12171/12171-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 15, "playable": true}];
 
 function corsHeaders(extra) {
   var h = {
@@ -77,7 +73,7 @@ function fetchText(target, redirectsLeft, cb) {
     hostname: parsed.hostname,
     port: parsed.port || (parsed.protocol === 'https:' ? 443 : 80),
     path: parsed.path || '/',
-    headers: { 'User-Agent': 'OokaFeed/1.1 (Tizen TV)', 'Accept': 'application/json, application/rss+xml, text/xml, */*' }
+    headers: { 'User-Agent': 'OokaFeed/1.1.2 (Tizen TV)', 'Accept': 'application/json, application/rss+xml, text/xml, */*' }
   }, function (up) {
     var status = up.statusCode || 0;
     if (status >= 300 && status < 400 && up.headers.location && redirectsLeft > 0) {
@@ -101,6 +97,15 @@ function fetchText(target, redirectsLeft, cb) {
   req.setTimeout(15000, function () { req.destroy(); cb(new Error('timeout')); });
 }
 
+/* v1.1.2: Mixkit 720 ONLY. Coverr clips failed often on the TV (flaky
+ * CDN: closed connections / empty bodies, rechecked 2026-12-24), while all
+ * Mixkit -720.mp4 URLs answered 206 video/mp4. Every source (feed.json,
+ * extra feeds, live refresh, fallback) is filtered through this. */
+function isMixkit720(item) {
+  return !!(item && item.source === 'mixkit' &&
+    /^https:\/\/assets\.mixkit\.co\/videos\/(\d+)\/\1-720\.mp4$/.test(item.videoUrl || ''));
+}
+
 function cleanItem(raw, sourceName) {
   if (!raw || typeof raw !== 'object') return null;
   var videoUrl = typeof raw.videoUrl === 'string' ? raw.videoUrl : '';
@@ -108,7 +113,7 @@ function cleanItem(raw, sourceName) {
   if (videoUrl && !/^https?:\/\//i.test(videoUrl)) videoUrl = '';
   if (shareUrl && !/^https?:\/\//i.test(shareUrl)) shareUrl = '';
   if (!videoUrl && !shareUrl) return null;
-  return {
+  var item = {
     id: String(raw.id || videoUrl || shareUrl),
     title: String(raw.title || 'بدون عنوان'),
     author: String(raw.author || ''),
@@ -123,6 +128,7 @@ function cleanItem(raw, sourceName) {
     duration: parseInt(raw.duration, 10) || 0,
     playable: !!videoUrl
   };
+  return isMixkit720(item) ? item : null;
 }
 
 function decodeEntities(s) {
@@ -157,21 +163,10 @@ function parseYouTubeRss(xml) {
 }
 
 
-/* Live public-reels refresh, no API key: Coverr + Mixkit vertical pages.
+/* Live public-reels refresh, no API key: Mixkit vertical page only.
  * Pexels/Pixabay APIs need a key and their pages are bot-walled (tested
- * 2026-12-24: 403), Coverr/Mixkit pages fetch fine. Parsed items merge with
- * feed.json; on any failure the curated feed.json items still play. */
-function parseCoverrVertical(htmlText) {
-  var items = [], re = /alt="([^"]+)" src="https:\/\/cdn\.coverr\.co\/videos\/(coverr-[^"/]+)\/thumbnail/g, m;
-  while ((m = re.exec(htmlText))) {
-    items.push({ id: 'coverr-' + m[2], title: decodeEntities(m[1]), author: 'Coverr', source: 'coverr',
-      category: 'general', categoryAr: 'عام',
-      videoUrl: 'https://cdn.coverr.co/videos/' + m[2] + '/360p.mp4',
-      shareUrl: 'https://coverr.co/stock-video-footage/vertical',
-      poster: 'https://cdn.coverr.co/videos/' + m[2] + '/thumbnail?width=480', width: 640, height: 1136 });
-  }
-  return items;
-}
+ * 2026-12-24: 403); Coverr was dropped in v1.1.2 (TV failures). Parsed
+ * items merge with feed.json; on any failure curated items still play. */
 function parseMixkitVertical(htmlText) {
   var items = [], re = /<img src="https:\/\/assets\.mixkit\.co\/videos\/(\d+)\/\1-thumb-360-0\.jpg"[^>]*alt="([^"]*)" width="(\d+)" height="(\d+)"/g, m;
   while ((m = re.exec(htmlText))) {
@@ -196,13 +191,14 @@ var cache = { at: 0, payload: null };
 
 function buildFeed(force, cb) {
   if (!force && cache.payload && (Date.now() - cache.at) < CACHE_MS) return cb(null, cache.payload);
-  var status = { feedJson: 'pending', youtubeRss: 'not-configured', extraFeeds: 0, fallbackSamples: false, coverrLive: 'pending', mixkitLive: 'pending' };
+  var status = { feedJson: 'pending', youtubeRss: 'not-configured', extraFeeds: 0, fallbackSamples: false, coverrLive: 'disabled (v1.1.2: TV failures)', mixkitLive: 'pending' };
   var collected = [];
 
   function finish() {
     var seen = {}, items = [];
     for (var i = 0; i < collected.length; i++) {
       var it = collected[i];
+      if (!isMixkit720(it)) continue;
       var key = it.videoUrl || it.shareUrl || it.id;
       if (seen[key]) continue;
       seen[key] = true;
@@ -216,7 +212,7 @@ function buildFeed(force, cb) {
       var n = 0; for (var q = 0; q < items.length; q++) if (c.id === 'all' || items[q].category === c.id) n++;
       return { id: c.id, nameAr: c.nameAr, count: n };
     });
-    var payload = { app: 'Ooka Feed', version: '1.1.1', generatedAt: new Date().toISOString(), sources: status, categories: cats, items: items };
+    var payload = { app: 'Ooka Feed', version: '1.1.2', generatedAt: new Date().toISOString(), sources: status, categories: cats, items: items };
     cache = { at: Date.now(), payload: payload };
     cb(null, payload);
   }
@@ -277,17 +273,7 @@ function buildFeed(force, cb) {
 
     /* Live refresh jobs (also run on normal load; ?refresh=1 bypasses cache).
      * Curated feed.json items come first, so their categories win on dedupe. */
-    var coverrUrl = sources.coverrVerticalUrl || 'https://coverr.co/stock-video-footage/vertical';
     var mixkitUrl = sources.mixkitVerticalUrl || 'https://mixkit.co/free-stock-video/vertical/';
-    jobs.push(function (next) {
-      fetchText(coverrUrl, MAX_REDIRECTS, function (e5, htmlText) {
-        if (e5) { status.coverrLive = 'error: ' + e5.message; return next(); }
-        var list = parseCoverrVertical(htmlText);
-        status.coverrLive = 'ok (' + list.length + ')';
-        for (var q = 0; q < list.length; q++) { var x = cleanItem(list[q], 'coverr'); if (x) collected.push(x); }
-        next();
-      });
-    });
     jobs.push(function (next) {
       fetchText(mixkitUrl, MAX_REDIRECTS, function (e6, htmlText) {
         if (e6) { status.mixkitLive = 'error: ' + e6.message; return next(); }
@@ -312,7 +298,7 @@ function proxyRequest(req, res, target, redirectsLeft) {
   if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) {
     return sendJson(res, 400, { error: 'bad url' });
   }
-  var headers = { 'User-Agent': 'OokaFeed/1.1 (Tizen TV)', 'Accept': '*/*' };
+  var headers = { 'User-Agent': 'OokaFeed/1.1.2 (Tizen TV)', 'Accept': '*/*' };
   if (req.headers.range) headers.Range = req.headers.range;
   var lib = parsed.protocol === 'https:' ? https : http;
   var upReq = lib.request({
@@ -338,7 +324,7 @@ function proxyRequest(req, res, target, redirectsLeft) {
     up.on('error', function () { try { res.end(); } catch (e) {} });
   });
   upReq.on('error', function () { sendJson(res, 502, { error: 'upstream error' }); });
-  upReq.setTimeout(60000, function () { upReq.destroy(); });
+  upReq.setTimeout(120000, function () { upReq.destroy(); });
   req.on('close', function () { try { upReq.destroy(); } catch (e) {} });
   upReq.end();
 }
@@ -347,7 +333,7 @@ var server = http.createServer(function (req, res) {
   var parsed = url.parse(req.url || '/', true);
   var path = parsed.pathname || '/';
   if (req.method === 'OPTIONS') { res.writeHead(204, corsHeaders({})); return res.end(); }
-  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.1.1' });
+  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.1.2' });
   if (path === '/feed') {
     return buildFeed(parsed.query.refresh === '1', function (err, payload) {
       if (err) return sendJson(res, 502, { error: err.message });
