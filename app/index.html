@@ -7,18 +7,18 @@
 <script src="$WEBAPIS/webapis/webapis.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-serif;overflow:hidden}
-#stage{position:absolute;top:0;right:0;bottom:0;left:0;background:#000;z-index:0}
-/* v1.3.6: explicit fixed 1920x1080 plane, visible, above stage and
+html,body{width:100%;height:100%;background:transparent;color:#fff;font-family:sans-serif;overflow:hidden}
+#stage{position:absolute;top:0;right:0;bottom:0;left:0;background:transparent;z-index:0}
+/* v1.3.7: explicit fixed 1920x1080 plane, visible, above stage and
    below UI. Old %-sized/object-fit-only rule could leave a black
    plane on Tizen 4 while audio/progress ran. */
-#vid{position:fixed;top:0;left:0;width:1920px;height:1080px;max-width:100%;max-height:100%;object-fit:contain;background:#000;display:block;visibility:visible;opacity:1;z-index:1}
-#avplay{position:fixed;top:0;left:0;width:1920px;height:1080px;max-width:100%;max-height:100%;background:#000;display:none;visibility:hidden;opacity:0;z-index:0}
-#topbar{z-index:10;position:absolute;top:0;right:0;left:0;padding:26px 44px;display:flex;flex-direction:row;justify-content:space-between;align-items:center;background:rgba(0,0,0,.45)}
+#vid{position:fixed;top:0;left:0;width:1920px;height:1080px;object-fit:contain;background:transparent;display:block;visibility:visible;opacity:1;z-index:1}
+#avplay{position:fixed;top:0;left:0;width:1920px;height:1080px;background:transparent;display:none;visibility:hidden;opacity:0;z-index:0}
+#topbar{z-index:10;position:absolute;top:0;right:0;left:0;padding:26px 44px;display:flex;flex-direction:row;justify-content:space-between;align-items:center;background:transparent;text-shadow:0 2px 10px #000}
 #logo{font-size:44px;font-weight:800}
 #logo span{color:#ffd54a}
 #counter{font-size:30px;font-weight:700;color:#e8e8e8}
-#meta{z-index:10;position:absolute;right:0;bottom:0;left:0;padding:90px 44px 34px 44px;background:rgba(0,0,0,.45)}
+#meta{z-index:10;position:absolute;right:0;bottom:0;left:0;padding:20px 44px 34px 44px;background:transparent;text-shadow:0 2px 10px #000}
 #title{font-size:42px;font-weight:800;line-height:1.35;margin-bottom:8px}
 #author{font-size:30px;color:#ffd54a;font-weight:700}
 #badges{margin-top:10px;font-size:26px;font-weight:700}
@@ -27,7 +27,8 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
 .badge.save.on{background:#f9a825;color:#000}
 #progressWrap{z-index:10;position:absolute;right:0;bottom:0;left:0;height:8px;background:rgba(255,255,255,.25)}
 #progress{height:8px;width:0;background:#ffd54a}
-#actions{z-index:10;position:absolute;left:34px;bottom:190px;width:250px;background:rgba(0,0,0,.5);border-radius:22px;padding:20px 22px;font-size:27px;font-weight:700;line-height:1.9}
+#actions{z-index:10;position:absolute;left:34px;bottom:190px;width:250px;background:rgba(0,0,0,.35);border-radius:22px;padding:20px 22px;font-size:27px;font-weight:700;line-height:1.9;text-shadow:0 2px 8px #000}
+body.uiHidden #topbar,body.uiHidden #actions,body.uiHidden #meta{display:none}
 .dot{display:inline-block;width:24px;height:24px;border-radius:12px;margin-left:10px;vertical-align:middle}
 .red{background:#e53935}.green{background:#43a047}.yellow{background:#fdd835}.blue{background:#1e88e5}
 #toast{position:absolute;z-index:25;top:120px;right:0;left:0;text-align:center;font-size:36px;font-weight:800}
@@ -51,8 +52,8 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
 <body>
 <div id="stage">
   <object id="avplay" type="application/avplayer" width="1920" height="1080" class="hidden"></object>
-  <video id="vid" autoplay playsinline preload="auto"></video>
-  <!-- v1.3.6: no second/preload <video>: Tizen has one decoder plane;
+  <video id="vid" width="1920" height="1080" autoplay playsinline preload="auto"></video>
+  <!-- v1.3.7: no second/preload <video>: Tizen has one decoder plane;
        a hidden preload element can steal it and leave main video black. -->
   <div id="topbar"><div id="logo">Ooka <span>Feed</span></div><div id="counter"></div></div>
   <div id="actions">
@@ -82,23 +83,23 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
   <div id="loading">
     <h1>Ooka Feed</h1>
     <p id="loadingText">جارٍ تحميل الريلز…</p>
-    <div id="diag">Ooka Feed v1.3.6</div>
+    <div id="diag">Ooka Feed v1.3.7</div>
   </div>
 </div>
 <script>
 'use strict';
-/* v1.3.6: stream-first + visible-plane fix. Port 8110 (fallback 8111). The old service instance
+/* v1.3.7: stream-first + visible-plane fix. Port 8110 (fallback 8111). The old service instance
    kept holding the old port after module updates and served stale
    items with no directUrl (TV photo: direct=none, try 1/1). The app
    never probes the old ports again, so only the new service answers. */
 var SERVICE='http://127.0.0.1:8110';
-var APP_VERSION='1.3.6';
+var APP_VERSION='1.3.7';
 var FALLBACK=[];
 var FALLBACK_URLS=["https://www.instagram.com/reel/DhU5yXNTPhg/","https://facebook.com/reel/2624101188070035/","https://www.tiktok.com/@aminuteofenglish/video/7722758531228683533/","https://facebook.com/reel/1391000719693675/","https://www.instagram.com/reel/DhUaA3CBv3L/","https://www.tiktok.com/@aminuteofenglish/video/7722581464587439374/"];
 var diagLines=[];
 function diag(line){diagLines.push(line);if(diagLines.length>9)diagLines.shift();var el=$('diag');if(el)el.textContent='Ooka Feed v'+APP_VERSION+'\n'+diagLines.join('\n')}
 function $(id){return document.getElementById(id)}
-/* v1.3.6 on-screen attempt log: engine + route + host only (never the
+/* v1.3.7 on-screen attempt log: engine + route + host only (never the
    signed CDN URL), so a TV photo shows exactly which routes fail. */
 var attemptLines=[],attemptLogTimer=null,attemptStartedAt=0;
 function hostOf(u){var m=String(u||'').match(/^https?:\/\/([^\/?#]+)/i);return m?m[1]:'?'}
@@ -108,7 +109,7 @@ function logAttempt(line){
   clearTimeout(attemptLogTimer);
 }
 function hideAttemptLogSoon(){
-  /* v1.3.6: remove diagnostic immediately once playing (was 8s). */
+  /* v1.3.7: remove diagnostic immediately once playing (was 8s). */
   clearTimeout(attemptLogTimer);
   var el=$('attemptLog');if(el)el.className='hidden';
 }
@@ -127,20 +128,30 @@ function proxied(url){if(/^http:\/\/127\.0\.0\.1:\d+\/stream\?/.test(url))return
 function isSocial(it){return !!(it&&it.social&&/^(facebook|instagram|tiktok|x)$/.test(it.source||'')&&(/^http:\/\/127\.0\.0\.1:\d+\/stream\?id=/.test(it.videoUrl||'')||/^https:\/\//.test(it.directUrl||'')||(it.direct&&/^https:\/\//.test(it.videoUrl||''))))}
 function hasAvplay(){try{return !!(window.webapis&&webapis.avplay&&typeof webapis.avplay.open==='function')}catch(e){return false}}
 function showHtml5Plane(){
-  /* Detach the AVPlay <object> entirely: even display:none, its hardware
-     plane can cover the HTML5 video on Tizen 4 (black picture, audio OK). */
+  /* v1.3.7: Tizen video plane sits BEHIND the web plane: every ancestor
+     and the element itself must be transparent or picture stays black
+     (meta 720x1280 loaded on TV, screen black). Detach AVPlay object. */
   try{if(avplayEl&&avplayEl.parentNode)avplayEl.parentNode.removeChild(avplayEl)}catch(e){}
-  try{vid.className='';vid.style.display='block';vid.style.visibility='visible';vid.style.opacity='1';vid.style.zIndex='1';vid.style.width='1920px';vid.style.height='1080px';vid.style.objectFit='contain'}catch(e){}
+  try{if(vid&&!vid.parentNode)$('stage').insertBefore(vid,$('topbar'))}catch(e){}
+  try{document.documentElement.style.background='transparent';document.body.style.background='transparent';$('stage').style.background='transparent'}catch(e){}
+  try{vid.setAttribute('width','1920');vid.setAttribute('height','1080')}catch(e){}
+  try{vid.className='';vid.style.display='block';vid.style.visibility='visible';vid.style.opacity='1';vid.style.zIndex='1';vid.style.top='0';vid.style.left='0';vid.style.width='1920px';vid.style.height='1080px';vid.style.objectFit='contain';vid.style.background='transparent'}catch(e){}
   try{$('loading').className='hidden'}catch(e){}
 }
 function showAvplayPlane(){
-  try{vid.className='hidden';vid.style.display='none';vid.style.visibility='hidden'}catch(e){}
+  /* v1.3.7: detach HTML5 <video> too (its plane/element can cover AVPlay),
+     transparent ancestors so hardware plane shows through. */
+  try{if(vid&&vid.parentNode)vid.parentNode.removeChild(vid)}catch(e){}
+  try{document.documentElement.style.background='transparent';document.body.style.background='transparent';$('stage').style.background='transparent'}catch(e){}
   try{
-    if(avplayEl&&!avplayEl.parentNode)$('stage').insertBefore(avplayEl,vid);
-    if(avplayEl){avplayEl.className='';avplayEl.style.display='block';avplayEl.style.visibility='visible';avplayEl.style.opacity='1';avplayEl.style.zIndex='1';avplayEl.style.width='1920px';avplayEl.style.height='1080px'}
+    if(avplayEl&&!avplayEl.parentNode)$('stage').insertBefore(avplayEl,$('topbar'));
+    if(avplayEl){avplayEl.setAttribute('width','1920');avplayEl.setAttribute('height','1080');avplayEl.className='';avplayEl.style.display='block';avplayEl.style.visibility='visible';avplayEl.style.opacity='1';avplayEl.style.zIndex='1';avplayEl.style.top='0';avplayEl.style.left='0';avplayEl.style.width='1920px';avplayEl.style.height='1080px';avplayEl.style.background='transparent'}
   }catch(e){}
   try{$('loading').className='hidden'}catch(e){}
 }
+var uiTimer=null;
+function showUi(){try{document.body.className=''}catch(e){}clearTimeout(uiTimer)}
+function hideUiSoon(){clearTimeout(uiTimer);uiTimer=setTimeout(function(){try{document.body.className='uiHidden'}catch(e){}},3500)}
 function applyMute(){
   try{vid.muted=muted;vid.volume=muted?0:1}catch(e){}
   /* Never system-mute the TV: v1.0.1 system-mute at start left sound off
@@ -167,6 +178,7 @@ function render(){
   $('muteBadge').textContent=muted?'الصوت مكتوم — OK أو الأزرق للصوت':'الصوت شغال — الأزرق للكتم';
 }
 function showError(){
+  showUi();
   /* No auto-skip: stay on this item until the user presses CH+/CH-. */
   errorState=true;paused=true;clearTimeout(attemptTimer);
   clearTimeout(attemptLogTimer); /* keep attempt log visible for a photo */
@@ -213,7 +225,7 @@ function failAttempt(token,reason){
   stopEngines();
   var failed=current();
   if(failed&&failed.source==='instagram'&&consecutiveAutoSkips<items.length){
-    /* v1.3.6: Instagram routes fail wholesale on this TV; skip it
+    /* v1.3.7: Instagram routes fail wholesale on this TV; skip it
        automatically instead of parking on the error box. Capped so an
        all-Instagram category cannot loop forever. */
     consecutiveAutoSkips++;
@@ -242,11 +254,11 @@ function attemptPlay(){
       av.open(a.url);
       var W=window.innerWidth||1920,H=window.innerHeight||1080;
       try{av.setDisplayRect(0,0,W,H)}catch(e){}
-      try{if(av.setDisplayMethod)av.setDisplayMethod('PLAYER_DISPLAY_MODE_FULL_SCREEN')}catch(e){}
+      try{if(av.setDisplayMethod)av.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX')}catch(e){try{av.setDisplayMethod('PLAYER_DISPLAY_MODE_FULL_SCREEN')}catch(e2){}}
       av.setListener({
         onbufferingstart:function(){if(token===attemptToken&&!playbackStarted){clearTimeout(attemptTimer);attemptTimer=setTimeout(function(){failAttempt(token,'buffering timeout')},30000)}},
         onbufferingprogress:function(){if(token===attemptToken&&!playbackStarted){clearTimeout(attemptTimer);attemptTimer=setTimeout(function(){failAttempt(token,'buffering timeout')},30000)}},
-        onbufferingcomplete:function(){if(token===attemptToken){clearTimeout(attemptTimer);consecutiveAutoSkips=0;hideAttemptLogSoon();playbackStarted=true;if(!playStartedAt)playStartedAt=Date.now();preloadNext()}},
+        onbufferingcomplete:function(){if(token===attemptToken){clearTimeout(attemptTimer);consecutiveAutoSkips=0;logAttempt('  OK AVPlay playing');hideAttemptLogSoon();hideUiSoon();playbackStarted=true;if(!playStartedAt)playStartedAt=Date.now();preloadNext()}},
         oncurrentplaytime:function(ms){if(token!==attemptToken)return;clearTimeout(attemptTimer);
           if(!playStartedAt)playStartedAt=Date.now();
           try{noteProgress(ms/1000,(av.getDuration()||0)/1000)}catch(e){noteProgress(ms/1000,0)}},
@@ -294,33 +306,35 @@ function start(i,keepAutoSkipCount){
      handles Range/redirects. Longer timeouts (30s AVPlay / 25s HTML5):
      15s was too short for these files on a slow first fetch. */
   attempts=[];
-  /* v1.3.6: STREAM FIRST, direct only as fallback. Direct attempts
+  /* v1.3.7: STREAM FIRST, direct only as fallback. Direct attempts
      (8-20s timeouts, TikTok 403) burned the autoplay window and left
      playback muted/black; the loopback stream is the route that
      actually reached playing on the TV. */
   var direct=it.directUrl||(it.direct?it.videoUrl:'');
   var stream=/^http:\/\/127\.0\.0\.1:\d+\/stream\?/.test(it.videoUrl||'')?it.videoUrl:'';
+  /* v1.3.7: AVPlay stream FIRST (hardware plane, IPTV-proven on this TV);
+     HTML5 reached meta 720x1280 but rendered black. */
   if(stream){
-    attempts.push({engine:'HTML5',route:'stream',url:stream,timeout:20000});
     attempts.push({engine:'AVPlay',route:'stream',url:stream,timeout:20000});
+    attempts.push({engine:'HTML5',route:'stream',url:stream,timeout:20000});
   }
   if(direct){
     var directTimeout=(it.source==='tiktok')?5000:12000;
-    attempts.push({engine:'HTML5',route:'direct',url:direct,timeout:directTimeout});
     attempts.push({engine:'AVPlay',route:'direct',url:direct,timeout:directTimeout});
+    attempts.push({engine:'HTML5',route:'direct',url:direct,timeout:directTimeout});
   }
   if(!attempts.length){
-    attempts.push({engine:'HTML5',route:'direct',url:it.videoUrl,timeout:20000});
     attempts.push({engine:'AVPlay',route:'direct',url:it.videoUrl,timeout:20000});
+    attempts.push({engine:'HTML5',route:'direct',url:it.videoUrl,timeout:20000});
   }
   attemptLines=[];logAttempt('v'+APP_VERSION+' '+(it.source||'')+' '+(idx+1)+'/'+items.length+' direct='+(direct?hostOf(direct):'none')+' stream='+(stream?'yes':'no')+' avplay='+(hasAvplay()?'yes':'no')+' svc='+hostOf(SERVICE));
-  attemptIdx=0;
+  attemptIdx=0;showUi();
   render();
   if(userMuted)toast('الصوت مكتوم — اضغط OK أو الأزرق للصوت');
   attemptPlay();
 }
 function preloadNext(){
-  /* v1.3.6: poster image only. Never preload with a second <video>
+  /* v1.3.7: poster image only. Never preload with a second <video>
      element (single decoder plane on Tizen -> black main picture). */
   if(items.length<2)return;
   var nxt=items[(idx+1)%items.length];
@@ -381,14 +395,25 @@ vid.addEventListener('playing',function(){
     if(token!==attemptToken||usingAvplay||errorState)return;
     if(!vid.videoWidth||!vid.videoHeight){failAttempt(token,'black/no video track');return}
     clearTimeout(attemptTimer);consecutiveAutoSkips=0;pictureConfirmed=true;
-    hideAttemptLogSoon(); /* diagnostic gone once picture is real */
+    logAttempt('  OK HTML5 playing '+vid.videoWidth+'x'+vid.videoHeight);hideAttemptLogSoon();hideUiSoon();
     playbackStarted=true;if(!playStartedAt)playStartedAt=Date.now();
     if(!userMuted)forceUnmute();else applyMute();
     preloadNext();
   },1200);
 });
 vid.addEventListener('loadedmetadata',function(){
-  if(vid.videoWidth&&vid.videoHeight)logAttempt('  meta '+vid.videoWidth+'x'+vid.videoHeight);
+  if(vid.videoWidth&&vid.videoHeight){
+    logAttempt('  meta '+vid.videoWidth+'x'+vid.videoHeight);
+    /* Size element to native aspect, centred: object-fit may be ignored
+       by Tizen 4 plane scaling for vertical 720x1280. */
+    try{
+      var vw=vid.videoWidth,vh=vid.videoHeight,scale=Math.min(1920/vw,1080/vh);
+      var w=Math.round(vw*scale),h=Math.round(vh*scale);
+      vid.setAttribute('width',String(w));vid.setAttribute('height',String(h));
+      vid.style.width=w+'px';vid.style.height=h+'px';
+      vid.style.left=Math.round((1920-w)/2)+'px';vid.style.top=Math.round((1080-h)/2)+'px';
+    }catch(e){}
+  }
 });
 function applyCategory(){
   var cat=categories[catIdx]||{id:'all',nameAr:'الكل'};
@@ -566,7 +591,7 @@ document.addEventListener('keydown',function(e){
   if(e.repeat)return;
   if(code===pressedCode&&now-pressedAt<2000)return;   /* still held / duplicate */
   if(code===lastCode&&now-lastAt<350)return;
-  pressedCode=code;pressedAt=now;lastCode=code;lastAt=now;
+  pressedCode=code;pressedAt=now;lastCode=code;lastAt=now;showUi();hideUiSoon();
   if([37,38,39,40,13,403,404,405,406,427,428,10009,461,166].indexOf(code)!==-1){
     e.preventDefault();e.stopPropagation();
   }
