@@ -1,1 +1,44 @@
-{"comment":"Ooka Feed sources. Edit this file in the repo; the TV service refetches it (default URL in service.js, override with OOKA_FEED_URL). Items need a direct playable videoUrl (mp4) to play in-app; shareUrl is what the green-key QR opens on the phone.","items":[{"author":"Blender Foundation","id":"sample-big-buck-bunny","poster":"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg","shareUrl":"https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts","source":"sample","title":"Big Buck Bunny (sample)","videoUrl":"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"},{"author":"Blender Foundation","id":"sample-elephants-dream","poster":"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ElephantsDream.jpg","shareUrl":"https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts","source":"sample","title":"Elephants Dream (sample)","videoUrl":"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"},{"author":"Google Chromecast","id":"sample-for-bigger-blazes","poster":"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerBlazes.jpg","shareUrl":"https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts","source":"sample","title":"For Bigger Blazes (sample)","videoUrl":"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"},{"author":"Google Chromecast","id":"sample-for-bigger-escapes","poster":"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerEscapes.jpg","shareUrl":"https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts","source":"sample","title":"For Bigger Escapes (sample)","videoUrl":"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4"},{"author":"Blender Foundation","id":"sample-sintel","poster":"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/Sintel.jpg","shareUrl":"https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts","source":"sample","title":"Sintel (sample)","videoUrl":"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4"},{"author":"Blender Foundation","id":"sample-tears-of-steel","poster":"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/TearsOfSteel.jpg","shareUrl":"https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts","source":"sample","title":"Tears of Steel (sample)","videoUrl":"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"}],"sources":{"extraFeedUrls":[],"youtubeChannelId":"","youtubeHandle":"@AMinuteOfEnglishWithMrAyman","youtubeRssUrl":""},"version":1}
+{
+ "comment": "Ooka Feed sources. Small verified 720p sample mp4s (~1MB, HTTP 200 checked 2026-12-24; old Google GTV bucket now 403). Items need direct videoUrl; shareUrl is green-key QR.",
+ "items": [
+  {
+   "author": "Blender Foundation",
+   "id": "sample-bbb-720",
+   "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts",
+   "source": "sample",
+   "title": "Big Buck Bunny 720p (sample)",
+   "videoUrl": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4"
+  },
+  {
+   "author": "Blender Foundation",
+   "id": "sample-sintel-720",
+   "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts",
+   "source": "sample",
+   "title": "Sintel 720p (sample)",
+   "videoUrl": "https://test-videos.co.uk/vids/sintel/mp4/h264/720/Sintel_720_10s_1MB.mp4"
+  },
+  {
+   "author": "test-videos.co.uk",
+   "id": "sample-jellyfish-720",
+   "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts",
+   "source": "sample",
+   "title": "Jellyfish 720p (sample)",
+   "videoUrl": "https://test-videos.co.uk/vids/jellyfish/mp4/h264/720/Jellyfish_720_10s_1MB.mp4"
+  },
+  {
+   "author": "MDN / CC0",
+   "id": "sample-flower",
+   "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts",
+   "source": "sample",
+   "title": "Flower (sample)",
+   "videoUrl": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+  }
+ ],
+ "sources": {
+  "extraFeedUrls": [],
+  "youtubeChannelId": "",
+  "youtubeHandle": "@AMinuteOfEnglishWithMrAyman",
+  "youtubeRssUrl": ""
+ },
+ "version": 3
+}
