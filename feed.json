@@ -1,6 +1,6 @@
 {
- "comment": "Ooka Feed v1.1.2 public vertical reels: Mixkit ONLY (720x1280, -720.mp4), ffprobe/Range-verified 2026-12-24. Coverr removed in v1.1.2: many clips failed on the TV (flaky CDN: closed connections / empty bodies). Stock clips are silent (no audio track). Service live-refreshes the Mixkit vertical page only (no API key) and filters every source to Mixkit 720.",
- "version": 6,
+ "comment": "Ooka Feed v1.2.0: Mixkit public vertical + social public reels resolved live by TV service (no login). Social = curated public URLs in sources.socialUrls; no platform offers no-login trending/feed API. CDN urls expire, resolved fresh each feed build.",
+ "version": 7,
  "categories": [
   {
    "id": "all",
@@ -706,6 +706,11 @@
   "youtubeChannelId": "",
   "youtubeHandle": "@AMinuteOfEnglishWithMrAyman",
   "youtubeRssUrl": "",
-  "mixkitVerticalUrl": "https://mixkit.co/free-stock-video/vertical/"
+  "mixkitVerticalUrl": "https://mixkit.co/free-stock-video/vertical/",
+  "socialUrls": [
+   "https://facebook.com/reel/1391000719693675/",
+   "https://www.instagram.com/reel/DhUaA3CBv3L/",
+   "https://www.tiktok.com/@aminuteofenglish/video/7722758531228683533"
+  ]
  }
 }
