@@ -28,6 +28,8 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
 .red{background:#e53935}.green{background:#43a047}.yellow{background:#fdd835}.blue{background:#1e88e5}
 #toast{position:absolute;top:120px;right:0;left:0;text-align:center;font-size:36px;font-weight:800}
 #toast span{display:inline-block;background:rgba(0,0,0,.72);padding:14px 34px;border-radius:26px}
+#errorBox{position:absolute;top:38%;right:0;left:0;text-align:center;font-size:40px;font-weight:800;line-height:1.6}
+#errorBox span{display:inline-block;background:rgba(0,0,0,.78);padding:26px 44px;border-radius:28px}
 .hidden{display:none !important}
 #share{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center}
 #share h2{font-size:48px;margin-bottom:22px}
@@ -62,6 +64,7 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
   </div>
   <div id="progressWrap"><div id="progress"></div></div>
   <div id="toast" class="hidden"><span id="toastText"></span></div>
+  <div id="errorBox" class="hidden"><span>الفيديو ده مش شغال<br>اضغط CH+ للي بعده أو CH- للي قبله</span></div>
   <div id="share" class="hidden">
     <h2>امسح بالموبايل للمشاركة</h2>
     <div id="shareQr"><img id="shareImg" alt="QR"></div>
@@ -80,6 +83,9 @@ var FALLBACK=[{"id": "coverr-coverr-train-in-the-woods-2841", "title": "Train in
 function $(id){return document.getElementById(id)}
 var vid=$('vid'),items=[],allItems=[],categories=[],catIdx=0,idx=0,shareOnly=0,exitArmed=false,toastTimer=null;
 var muted=false,soundUnlocked=false,usingAvplay=false,paused=false,attempts=[],attemptIdx=0,attemptToken=0,attemptTimer=null;
+/* v1.1.1 anti auto-skip state: advance ONLY on a genuine ended. */
+var errorState=false,playbackStarted=false,endedHandled=false,suppressEventsUntil=0;
+var playStartedAt=0,maxProgressPct=0,lastPositionSec=0,durationSec=0;
 function loadSet(key){try{return JSON.parse(localStorage.getItem(key)||'{}')}catch(e){return{}}}
 function saveSet(key,obj){try{localStorage.setItem(key,JSON.stringify(obj))}catch(e){}}
 var likes=loadSet('ookaFeed.likes'),saved=loadSet('ookaFeed.saved');
@@ -112,7 +118,38 @@ function render(){
   $('saveBadge').className='badge save'+(saved[it.id]?' on':'');
   $('muteBadge').textContent=muted?'الصوت مكتوم — OK أو الأزرق للصوت':'الصوت شغال — الأزرق للكتم';
 }
+function showError(){
+  /* No auto-skip: stay on this item until the user presses CH+/CH-. */
+  errorState=true;paused=true;clearTimeout(attemptTimer);
+  $('errorBox').className='';
+  toast('الفيديو ده مش شغال — اضغط CH+ للي بعده');
+}
+function hideError(){errorState=false;$('errorBox').className='hidden'}
+function noteProgress(posSec,durSec){
+  if(durSec>0)durationSec=durSec;
+  if(posSec>=0)lastPositionSec=posSec;
+  if(durationSec>0){
+    var pct=Math.min(100,(lastPositionSec/durationSec)*100);
+    if(pct>maxProgressPct)maxProgressPct=pct;
+    $('progress').style.width=pct+'%';
+  }
+  if(lastPositionSec>0)playbackStarted=true;
+}
+function advanceOnEnded(token){
+  /* Progress guard: ignore spurious/early ended (src removal, engine
+     switch, stalled stream) — only a real end may advance, once. */
+  if(token!==attemptToken||endedHandled||errorState)return;
+  if(Date.now()<suppressEventsUntil)return;
+  if(!playbackStarted)return;
+  var elapsed=playStartedAt?(Date.now()-playStartedAt)/1000:0;
+  if(durationSec>0){
+    if(maxProgressPct<90&&elapsed<durationSec-2)return;
+  }else if(elapsed<3)return;
+  endedHandled=true;
+  next();
+}
 function stopEngines(){
+  suppressEventsUntil=Date.now()+800;
   clearTimeout(attemptTimer);
   try{if(window.webapis&&webapis.avplay){webapis.avplay.stop();webapis.avplay.close()}}catch(e){}
   try{vid.pause();vid.removeAttribute('src');vid.load()}catch(e){}
@@ -122,12 +159,14 @@ function failAttempt(token,reason){
   clearTimeout(attemptTimer);
   attemptIdx++;
   if(attemptIdx<attempts.length){toast('محاولة '+(attemptIdx+1)+'/'+attempts.length+'…');attemptPlay();return}
-  toast('الفيديو ده مش شغال، اللي بعده');setTimeout(next,1200);
+  stopEngines();showError(); /* wait for CH — never auto-skip to next */
 }
 function attemptPlay(){
   var a=attempts[attemptIdx];if(!a)return;
   var token=attemptToken;
   stopEngines();paused=false;
+  playbackStarted=false;playStartedAt=0;maxProgressPct=0;lastPositionSec=0;
+  $('progress').style.width='0';
   clearTimeout(attemptTimer);
   attemptTimer=setTimeout(function(){failAttempt(token,'timeout')},15000);
   if(a.engine==='AVPlay'){
@@ -139,10 +178,11 @@ function attemptPlay(){
       try{av.setDisplayRect(0,0,W,H)}catch(e){}
       try{if(av.setDisplayMethod)av.setDisplayMethod('PLAYER_DISPLAY_MODE_FULL_SCREEN')}catch(e){}
       av.setListener({
-        onbufferingcomplete:function(){if(token===attemptToken)clearTimeout(attemptTimer)},
+        onbufferingcomplete:function(){if(token===attemptToken){clearTimeout(attemptTimer);playbackStarted=true;if(!playStartedAt)playStartedAt=Date.now()}},
         oncurrentplaytime:function(ms){if(token!==attemptToken)return;clearTimeout(attemptTimer);
-          try{var d=av.getDuration();if(d>0)$('progress').style.width=Math.min(100,(ms/d)*100)+'%'}catch(e){}},
-        onstreamcompleted:function(){if(token===attemptToken)next()},
+          if(!playStartedAt)playStartedAt=Date.now();
+          try{noteProgress(ms/1000,(av.getDuration()||0)/1000)}catch(e){noteProgress(ms/1000,0)}},
+        onstreamcompleted:function(){advanceOnEnded(token)},
         onerror:function(err){failAttempt(token,'avplay '+(err||''))}
       });
       av.prepareAsync(function(){
@@ -174,6 +214,10 @@ function start(i){
   if(!items.length)return;
   idx=((i%items.length)+items.length)%items.length;
   exitArmed=false;attemptToken++;
+  hideError();endedHandled=false;playbackStarted=false;paused=false;
+  playStartedAt=0;maxProgressPct=0;lastPositionSec=0;
+  durationSec=(current()&&current().duration)?current().duration:0;
+  $('progress').style.width='0';
   var it=current();
   vid.poster=it.poster||'';
   /* Attempt order v1.0.2: HTML5 direct (unmuted) -> HTML5 proxy ->
@@ -222,12 +266,16 @@ function goBack(){
   if(!exitArmed){exitArmed=true;if(!paused)togglePause();toast('اضغط رجوع مرة أخرى للخروج');return}
   exitApp();
 }
-vid.addEventListener('ended',next);
+vid.addEventListener('ended',function(){advanceOnEnded(attemptToken)});
 vid.addEventListener('timeupdate',function(){
-  if(vid.duration>0)$('progress').style.width=Math.min(100,(vid.currentTime/vid.duration)*100)+'%';
+  if(!playStartedAt&&vid.currentTime>0)playStartedAt=Date.now()-(vid.currentTime*1000);
+  noteProgress(vid.currentTime,vid.duration||0);
 });
-vid.addEventListener('error',function(){if(!usingAvplay)failAttempt(attemptToken,'html5 error')});
-vid.addEventListener('playing',function(){clearTimeout(attemptTimer);applyMute()});
+vid.addEventListener('error',function(){
+  if(usingAvplay||errorState||Date.now()<suppressEventsUntil)return;
+  failAttempt(attemptToken,'html5 error');
+});
+vid.addEventListener('playing',function(){clearTimeout(attemptTimer);playbackStarted=true;if(!playStartedAt)playStartedAt=Date.now();applyMute()});
 function applyCategory(){
   var cat=categories[catIdx]||{id:'all',nameAr:'الكل'};
   items=(cat.id==='all')?allItems:allItems.filter(function(x){return x.category===cat.id});
@@ -301,6 +349,7 @@ function handle(code){
   else if(code===406)toggleMute();               /* blue */
   else if(code===13||code===29443||code===415||code===19||code===10252){
     if(shareOpen())closeShare();
+    else if(errorState)toast('اضغط CH+ للي بعده أو CH- للي قبله');
     else if(muted||!soundUnlocked){exitArmed=false;setMuted(false);if(paused)togglePause()}
     else{exitArmed=false;togglePause()}
   }
