@@ -32,7 +32,7 @@ var url = require('url');
 var HOST = '127.0.0.1';
 var PORT = parseInt(process.env.OOKA_FEED_PORT, 10) || 8100;
 var FEED_JSON_URL = process.env.OOKA_FEED_URL ||
-  'https://cdn.jsdelivr.net/gh/ayman-mamdoh/ooka-feed@main/feed.json';
+  'https://raw.githubusercontent.com/ayman-mamdoh/ooka-feed/main/feed.json?v=132' /* jsDelivr @main served stale v3 feed (0 social) on 2026-12-24 */;
 var CACHE_MS = 10 * 60 * 1000;
 var MAX_REDIRECTS = 5;
 var MAX_JSON_BYTES = 4 * 1024 * 1024; /* feed.json cap */
@@ -69,35 +69,36 @@ function fetchText(target, redirectsLeft, cb) {
     return cb(new Error('bad url'));
   }
   var lib = parsed.protocol === 'https:' ? https : http;
+  var finished=false; function fin(e,t,u){if(!finished){finished=true;cb(e,t,u)}}
   var req = lib.get({
     hostname: parsed.hostname,
     port: parsed.port || (parsed.protocol === 'https:' ? 443 : 80),
     path: parsed.path || '/',
-    headers: { 'User-Agent': 'OokaFeed/1.3.0 (Tizen TV)', 'Accept': 'application/json, application/rss+xml, text/xml, */*' }
+    headers: { 'User-Agent': 'OokaFeed/1.3.2 (Tizen TV)', 'Accept': 'application/json, application/rss+xml, text/xml, */*' }
   }, function (up) {
     var status = up.statusCode || 0;
     if (status >= 300 && status < 400 && up.headers.location && redirectsLeft > 0) {
       up.resume();
-      return fetchText(url.resolve(target, up.headers.location), redirectsLeft - 1, cb);
+      finished=true; return fetchText(url.resolve(target, up.headers.location), redirectsLeft - 1, cb);
     }
     if (status < 200 || status >= 300) {
       up.resume();
-      return cb(new Error('http ' + status));
+      return fin(new Error('http ' + status));
     }
     var chunks = [], total = 0, done = false;
     up.on('data', function (c) {
       total += c.length;
-      if (total > MAX_JSON_BYTES && !done) { done = true; req.destroy(); cb(new Error('too large')); return; }
+      if (total > MAX_JSON_BYTES && !done) { done = true; req.destroy(); fin(new Error('too large')); return; }
       chunks.push(c);
     });
-    up.on('end', function () { if (!done) { done = true; cb(null, Buffer.concat(chunks).toString('utf8'), target); } });
-    up.on('error', function (e) { if (!done) { done = true; cb(e); } });
+    up.on('end', function () { if (!done) { done = true; fin(null, Buffer.concat(chunks).toString('utf8'), target); } });
+    up.on('error', function (e) { if (!done) { done = true; fin(e); } });
   });
-  req.on('error', function (e) { cb(e); });
-  req.setTimeout(15000, function () { req.destroy(); cb(new Error('timeout')); });
+  req.on('error', function (e) { fin(e); });
+  req.setTimeout(6000, function () { req.destroy(); fin(new Error('timeout')); });
 }
 
-/* v1.3.0 social only. */
+/* v1.3.2 social only. */
 function cleanItem(raw, sourceName) {
   if (!raw || typeof raw !== 'object') return null;
   var videoUrl = typeof raw.videoUrl === 'string' ? raw.videoUrl : '';
@@ -120,7 +121,7 @@ function cleanItem(raw, sourceName) {
     duration: parseInt(raw.duration, 10) || 0,
     playable: !!videoUrl
   };
-  return null; /* v1.3.0 social only: direct/general items dropped */
+  return null; /* v1.3.2 social only: direct/general items dropped */
 }
 
 function decodeEntities(s) {
@@ -138,8 +139,8 @@ var CATEGORIES = [
 ];
 
 
-/* ===== Social reels resolver v1.3.0 (prototype, live-tested 2026-12-24) ===== */
-var SOCIAL_UA = 'Mozilla/5.0 (SMART-TV; Linux; Tizen 4.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/2.1 TV Safari/537.36 OokaFeed/1.3.0';
+/* ===== Social reels resolver v1.3.2 (prototype, live-tested 2026-12-24) ===== */
+var SOCIAL_UA = 'Mozilla/5.0 (SMART-TV; Linux; Tizen 4.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/2.1 TV Safari/537.36 OokaFeed/1.3.2';
 
 function socialFetch(target, headers, redirects, cb) {
   var p; try { p = url.parse(target); } catch (e) { p = null; }
@@ -164,7 +165,7 @@ function socialFetch(target, headers, redirects, cb) {
     up.on('error', fin);
   });
   req.on('error', fin);
-  req.setTimeout(20000, function () { req.destroy(); fin(new Error('timeout')); });
+  req.setTimeout(8000, function () { req.destroy(); fin(new Error('timeout')); });
 }
 function unescapeJson(s) {
   return String(s || '').replace(/\\\\\//g, '/').replace(/\\u0026/gi, '&').replace(/\\u002f/gi, '/').replace(/\\\//g, '/')
@@ -298,11 +299,14 @@ function xHandleMedia(handle, limit, cb) {
 
 var streamRegistry={};
 
-var cache = { at: 0, payload: null };
+var cacheByLimit = {};
 
-function buildFeed(force, cb) {
-  if (!force && cache.payload && (Date.now() - cache.at) < CACHE_MS) return cb(null, cache.payload);
-  var status = { feedJson: 'pending', fallbackSocial: false, social: 'pending', autoRefreshMinutes: 10 };
+function buildFeed(force, limit, cb) {
+  limit = Math.max(1, Math.min(24, parseInt(limit,10) || 24));
+  var cached = cacheByLimit[limit];
+  if (!force && cached && (Date.now() - cached.at) < CACHE_MS) return cb(null, cached.payload);
+  var startedAt = Date.now();
+  var status = { feedJson: 'pending', fallbackSocial: false, social: 'pending', autoRefreshMinutes: 10, limit: limit, ms: 0 };
   var collected = [];
 
   function finish() {
@@ -319,8 +323,9 @@ function buildFeed(force, cb) {
       var n = 0; for (var q = 0; q < items.length; q++) if (c.id === 'all' || items[q].category === c.id) n++;
       return { id: c.id, nameAr: c.nameAr, count: n };
     });
-    var payload = { app: 'Ooka Feed', version: '1.3.0', generatedAt: new Date().toISOString(), sources: status, categories: cats, items: items };
-    cache = { at: Date.now(), payload: payload };
+    status.ms = Date.now() - startedAt;
+    var payload = { app: 'Ooka Feed', version: '1.3.2', generatedAt: new Date().toISOString(), sources: status, categories: cats, items: items };
+    cacheByLimit[limit] = { at: Date.now(), payload: payload };
     cb(null, payload);
   }
 
@@ -341,7 +346,8 @@ function buildFeed(force, cb) {
 
     /* Live social refresh jobs (also run on normal load; ?refresh=1 bypasses cache).
      * Curated feed.json items come first, so their categories win on dedupe. */
-    var socialUrls = (sources.socialUrls || []).slice(0, 24);
+    var socialUrls = (sources.socialUrls || []).slice(0, limit);
+    if (!socialUrls.length) { socialUrls = FALLBACK_SOCIAL_URLS.slice(0, limit); status.fallbackSocial = true; }
     if (socialUrls.length) {
       jobs.push(function (next) {
         var ok = 0, fail = [], idx = 0, active = 0, results = new Array(socialUrls.length);
@@ -355,7 +361,9 @@ function buildFeed(force, cb) {
             (function (myIdx) {
               active++;
               var u = socialUrls[myIdx];
-              resolveSocial(u, function (e7, it) {
+              resolveSocial(u, function retry(e7, it) {
+                if ((e7 || !it || !it.videoUrl) && !retry.done) { retry.done = true;
+                  return setTimeout(function(){ resolveSocial(u, retry); }, 500); }
                 active--;
                 if (e7 || !it || !it.videoUrl) { fail.push(u.split('/')[2] + ': ' + (e7 ? e7.message : 'no mp4')); }
                 else {
@@ -389,7 +397,7 @@ function proxyRequest(req, res, target, redirectsLeft, extraHeaders) {
   if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) {
     return sendJson(res, 400, { error: 'bad url' });
   }
-  var headers = { 'User-Agent': 'OokaFeed/1.3.0 (Tizen TV)', 'Accept': '*/*' };
+  var headers = { 'User-Agent': 'OokaFeed/1.3.2 (Tizen TV)', 'Accept': '*/*' };
   if (req.headers.range) headers.Range = req.headers.range;
   if (extraHeaders) for (var hk in extraHeaders) if (extraHeaders[hk]) headers[hk] = extraHeaders[hk];
   var lib = parsed.protocol === 'https:' ? https : http;
@@ -425,9 +433,9 @@ var server = http.createServer(function (req, res) {
   var parsed = url.parse(req.url || '/', true);
   var path = parsed.pathname || '/';
   if (req.method === 'OPTIONS') { res.writeHead(204, corsHeaders({})); return res.end(); }
-  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.3.0' });
+  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.3.2' });
   if (path === '/feed') {
-    return buildFeed(parsed.query.refresh === '1', function (err, payload) {
+    return buildFeed(parsed.query.refresh === '1', parsed.query.limit, function (err, payload) {
       if (err) return sendJson(res, 502, { error: err.message });
       sendJson(res, 200, payload);
     });
