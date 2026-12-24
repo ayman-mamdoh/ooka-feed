@@ -32,7 +32,7 @@ var url = require('url');
 var HOST = '127.0.0.1';
 var PORT = parseInt(process.env.OOKA_FEED_PORT, 10) || 8100;
 var FEED_JSON_URL = process.env.OOKA_FEED_URL ||
-  'https://raw.githubusercontent.com/ayman-mamdoh/ooka-feed/main/feed.json?v=133' /* jsDelivr @main served stale v3 feed (0 social) on 2026-12-24 */;
+  'https://raw.githubusercontent.com/ayman-mamdoh/ooka-feed/main/feed.json?v=134' /* jsDelivr @main served stale v3 feed (0 social) on 2026-12-24 */;
 var CACHE_MS = 10 * 60 * 1000;
 var MAX_REDIRECTS = 5;
 var MAX_JSON_BYTES = 4 * 1024 * 1024; /* feed.json cap */
@@ -76,7 +76,7 @@ function fetchText(target, redirectsLeft, cb) {
     hostname: parsed.hostname,
     port: parsed.port || (parsed.protocol === 'https:' ? 443 : 80),
     path: parsed.path || '/',
-    headers: { 'User-Agent': 'OokaFeed/1.3.3 (Tizen TV)', 'Accept': 'application/json, application/rss+xml, text/xml, */*' }
+    headers: { 'User-Agent': 'OokaFeed/1.3.4 (Tizen TV)', 'Accept': 'application/json, application/rss+xml, text/xml, */*' }
   }, function (up) {
     var status = up.statusCode || 0;
     if (status >= 300 && status < 400 && up.headers.location && redirectsLeft > 0) {
@@ -100,7 +100,7 @@ function fetchText(target, redirectsLeft, cb) {
   req.setTimeout(6000, function () { abortReq(req); fin(new Error('timeout')); });
 }
 
-/* v1.3.3 social only. */
+/* v1.3.4 social only. */
 function cleanItem(raw, sourceName) {
   if (!raw || typeof raw !== 'object') return null;
   var videoUrl = typeof raw.videoUrl === 'string' ? raw.videoUrl : '';
@@ -123,7 +123,7 @@ function cleanItem(raw, sourceName) {
     duration: parseInt(raw.duration, 10) || 0,
     playable: !!videoUrl
   };
-  return null; /* v1.3.3 social only: direct/general items dropped */
+  return null; /* v1.3.4 social only: direct/general items dropped */
 }
 
 function decodeEntities(s) {
@@ -141,8 +141,8 @@ var CATEGORIES = [
 ];
 
 
-/* ===== Social reels resolver v1.3.3 (prototype, live-tested 2026-12-24) ===== */
-var SOCIAL_UA = 'Mozilla/5.0 (SMART-TV; Linux; Tizen 4.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/2.1 TV Safari/537.36 OokaFeed/1.3.3';
+/* ===== Social reels resolver v1.3.4 (prototype, live-tested 2026-12-24) ===== */
+var SOCIAL_UA = 'Mozilla/5.0 (SMART-TV; Linux; Tizen 4.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/2.1 TV Safari/537.36 OokaFeed/1.3.4';
 
 function socialFetch(target, headers, redirects, cb) {
   var p; try { p = url.parse(target); } catch (e) { p = null; }
@@ -326,7 +326,7 @@ function buildFeed(force, limit, cb) {
       return { id: c.id, nameAr: c.nameAr, count: n };
     });
     status.ms = Date.now() - startedAt;
-    var payload = { app: 'Ooka Feed', version: '1.3.3', generatedAt: new Date().toISOString(), sources: status, categories: cats, items: items };
+    var payload = { app: 'Ooka Feed', version: '1.3.4', generatedAt: new Date().toISOString(), sources: status, categories: cats, items: items };
     cacheByLimit[limit] = { at: Date.now(), payload: payload };
     cb(null, payload);
   }
@@ -370,6 +370,12 @@ function buildFeed(force, limit, cb) {
                 if (e7 || !it || !it.videoUrl) { fail.push(u.split('/')[2] + ': ' + (e7 ? e7.message : 'no mp4')); }
                 else {
                   streamRegistry[it.id] = { url: it.videoUrl, referer: it.referer || it.shareUrl, cookie: it.cookie || '', at: Date.now() };
+                  /* v1.3.4: keep direct CDN url too. TV playback via /stream
+                     failed for every social item though stream returned 206
+                     locally, so the app now tries HTML5/AVPlay DIRECT first
+                     and only falls back to the loopback stream (needed for
+                     TikTok's anonymous-cookie CDN). */
+                  it.directUrl = it.videoUrl;
                   it.videoUrl = 'http://127.0.0.1:' + PORT + '/stream?id=' + encodeURIComponent(it.id);
                   it.social = true; it.category = it.source;
                   it.categoryAr = {facebook:'فيسبوك',instagram:'إنستجرام',tiktok:'تيك توك',x:'إكس'}[it.source] || it.source;
@@ -399,7 +405,7 @@ function proxyRequest(req, res, target, redirectsLeft, extraHeaders) {
   if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) {
     return sendJson(res, 400, { error: 'bad url' });
   }
-  var headers = { 'User-Agent': 'OokaFeed/1.3.3 (Tizen TV)', 'Accept': '*/*' };
+  var headers = { 'User-Agent': 'OokaFeed/1.3.4 (Tizen TV)', 'Accept': '*/*' };
   if (req.headers.range) headers.Range = req.headers.range;
   if (extraHeaders) for (var hk in extraHeaders) if (extraHeaders[hk]) headers[hk] = extraHeaders[hk];
   var lib = parsed.protocol === 'https:' ? https : http;
@@ -435,7 +441,7 @@ var server = http.createServer(function (req, res) {
   var parsed = url.parse(req.url || '/', true);
   var path = parsed.pathname || '/';
   if (req.method === 'OPTIONS') { res.writeHead(204, corsHeaders({})); return res.end(); }
-  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.3.3' });
+  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.3.4' });
   if (path === '/feed') {
     return buildFeed(parsed.query.refresh === '1', parsed.query.limit, function (err, payload) {
       if (err) return sendJson(res, 502, { error: err.message });
