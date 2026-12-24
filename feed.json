@@ -1,37 +1,32 @@
 {
- "comment": "Ooka Feed sources. Small verified 720p sample mp4s (~1MB, HTTP 200 checked 2026-12-24; old Google GTV bucket now 403). Items need direct videoUrl; shareUrl is green-key QR.",
+ "comment": "Ooka Feed sources. Sample mp4s WITH AAC audio tracks verified by ffprobe 2026-12-24 (previous test-videos.co.uk samples had NO audio track - that was the silent-TV cause). Items need direct videoUrl; shareUrl is green-key QR.",
  "items": [
   {
-   "author": "Blender Foundation",
-   "id": "sample-bbb-720",
-   "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts",
+   "id": "sample-audio-5s",
+   "title": "عينة بصوت 1 (5 ثواني)",
+   "author": "samplelib",
    "source": "sample",
-   "title": "Big Buck Bunny 720p (sample)",
-   "videoUrl": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4"
+   "videoUrl": "https://download.samplelib.com/mp4/sample-5s.mp4",
+   "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts",
+   "playable": true
   },
   {
-   "author": "Blender Foundation",
-   "id": "sample-sintel-720",
-   "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts",
+   "id": "sample-audio-10s",
+   "title": "عينة بصوت 2 (10 ثواني)",
+   "author": "samplelib",
    "source": "sample",
-   "title": "Sintel 720p (sample)",
-   "videoUrl": "https://test-videos.co.uk/vids/sintel/mp4/h264/720/Sintel_720_10s_1MB.mp4"
+   "videoUrl": "https://download.samplelib.com/mp4/sample-10s.mp4",
+   "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts",
+   "playable": true
   },
   {
-   "author": "test-videos.co.uk",
-   "id": "sample-jellyfish-720",
-   "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts",
+   "id": "sample-audio-15s",
+   "title": "عينة بصوت 3 (15 ثانية)",
+   "author": "samplelib",
    "source": "sample",
-   "title": "Jellyfish 720p (sample)",
-   "videoUrl": "https://test-videos.co.uk/vids/jellyfish/mp4/h264/720/Jellyfish_720_10s_1MB.mp4"
-  },
-  {
-   "author": "MDN / CC0",
-   "id": "sample-flower",
+   "videoUrl": "https://download.samplelib.com/mp4/sample-15s.mp4",
    "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts",
-   "source": "sample",
-   "title": "Flower (sample)",
-   "videoUrl": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+   "playable": true
   }
  ],
  "sources": {
@@ -40,5 +35,5 @@
   "youtubeHandle": "@AMinuteOfEnglishWithMrAyman",
   "youtubeRssUrl": ""
  },
- "version": 3
+ "version": 4
 }

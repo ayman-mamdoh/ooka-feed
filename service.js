@@ -38,18 +38,9 @@ var MAX_REDIRECTS = 5;
 var MAX_JSON_BYTES = 2 * 1024 * 1024;
 
 var SAMPLE_ITEMS = [
-  { id: 'sample-big-buck-bunny', title: 'Big Buck Bunny (sample)', author: 'Blender Foundation', source: 'sample',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-    shareUrl: 'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts' },
-  { id: 'sample-for-bigger-blazes', title: 'For Bigger Blazes (sample)', author: 'Google Chromecast', source: 'sample',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-    shareUrl: 'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts' },
-  { id: 'sample-for-bigger-escapes', title: 'For Bigger Escapes (sample)', author: 'Google Chromecast', source: 'sample',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
-    shareUrl: 'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts' },
-  { id: 'sample-sintel', title: 'Sintel (sample)', author: 'Blender Foundation', source: 'sample',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
-    shareUrl: 'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts' }
+  {"id": "sample-audio-5s", "title": "عينة بصوت 1 (5 ثواني)", "author": "samplelib", "source": "sample", "videoUrl": "https://download.samplelib.com/mp4/sample-5s.mp4", "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts"},
+  {"id": "sample-audio-10s", "title": "عينة بصوت 2 (10 ثواني)", "author": "samplelib", "source": "sample", "videoUrl": "https://download.samplelib.com/mp4/sample-10s.mp4", "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts"},
+  {"id": "sample-audio-15s", "title": "عينة بصوت 3 (15 ثانية)", "author": "samplelib", "source": "sample", "videoUrl": "https://download.samplelib.com/mp4/sample-15s.mp4", "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts"}
 ];
 
 function corsHeaders(extra) {
@@ -180,7 +171,7 @@ function buildFeed(force, cb) {
       status.fallbackSamples = true;
       for (var j = 0; j < SAMPLE_ITEMS.length; j++) items.push(cleanItem(SAMPLE_ITEMS[j], 'sample'));
     }
-    var payload = { app: 'Ooka Feed', version: '1.0.0', generatedAt: new Date().toISOString(), sources: status, items: items };
+    var payload = { app: 'Ooka Feed', version: '1.0.2', generatedAt: new Date().toISOString(), sources: status, items: items };
     cache = { at: Date.now(), payload: payload };
     cb(null, payload);
   }
@@ -288,7 +279,7 @@ var server = http.createServer(function (req, res) {
   var parsed = url.parse(req.url || '/', true);
   var path = parsed.pathname || '/';
   if (req.method === 'OPTIONS') { res.writeHead(204, corsHeaders({})); return res.end(); }
-  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.0.0' });
+  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.0.2' });
   if (path === '/feed') {
     return buildFeed(parsed.query.refresh === '1', function (err, payload) {
       if (err) return sendJson(res, 502, { error: err.message });
