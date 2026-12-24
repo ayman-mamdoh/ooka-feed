@@ -40,6 +40,7 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
 #loading{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1020;text-align:center;padding:60px}
 #loading h1{font-size:64px;margin-bottom:20px}
 #loading p{font-size:34px;line-height:1.7;color:#cfd8ff}
+#diag{margin-top:34px;font-size:27px;line-height:1.65;color:#9fd8ff;direction:ltr;text-align:left;background:rgba(255,255,255,.08);border-radius:20px;padding:22px 34px;max-width:1500px;white-space:pre-wrap;word-break:break-all}
 </style>
 </head>
 <body>
@@ -73,13 +74,18 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
   </div>
   <div id="loading">
     <h1>Ooka Feed</h1>
-    <p id="loadingText">جارٍ تحميل الفيديوهات…</p>
+    <p id="loadingText">جارٍ تحميل الريلز…</p>
+    <div id="diag">Ooka Feed v1.3.2</div>
   </div>
 </div>
 <script>
 'use strict';
 var SERVICE='http://127.0.0.1:8100';
-var FALLBACK=[]; /* v1.3.0 social only: no embedded general clips */
+var APP_VERSION='1.3.2';
+var FALLBACK=[];
+var FALLBACK_URLS=["https://www.instagram.com/reel/DhU5yXNTPhg/","https://facebook.com/reel/2624101188070035/","https://www.tiktok.com/@aminuteofenglish/video/7722758531228683533/","https://facebook.com/reel/1391000719693675/","https://www.instagram.com/reel/DhUaA3CBv3L/","https://www.tiktok.com/@aminuteofenglish/video/7722581464587439374/"];
+var diagLines=[];
+function diag(line){diagLines.push(line);if(diagLines.length>9)diagLines.shift();var el=$('diag');if(el)el.textContent='Ooka Feed v'+APP_VERSION+'\n'+diagLines.join('\n')}
 function $(id){return document.getElementById(id)}
 var vid=$('vid'),items=[],allItems=[],categories=[],catIdx=0,idx=0,shareOnly=0,exitArmed=false,toastTimer=null;
 var muted=false,soundUnlocked=false,usingAvplay=false,paused=false,attempts=[],attemptIdx=0,attemptToken=0,attemptTimer=null;
@@ -93,7 +99,7 @@ function toast(msg){$('toastText').textContent=msg;$('toast').className='';clear
 function current(){return items[idx]||null}
 function proxied(url){if(/^http:\/\/127\.0\.0\.1:\d+\/stream\?/.test(url))return url;return SERVICE+'/proxy?url='+encodeURIComponent(url)}
 /* v1.3.0 social only, enforced in app too. */
-function isSocial(it){return !!(it&&it.social&&/^(facebook|instagram|tiktok|x)$/.test(it.source||'')&&/^http:\/\/127\.0\.0\.1:\d+\/stream\?id=/.test(it.videoUrl||''))}
+function isSocial(it){return !!(it&&it.social&&/^(facebook|instagram|tiktok|x)$/.test(it.source||'')&&(/^http:\/\/127\.0\.0\.1:\d+\/stream\?id=/.test(it.videoUrl||'')||(it.direct&&/^https:\/\//.test(it.videoUrl||''))))}
 function hasAvplay(){try{return !!(window.webapis&&webapis.avplay&&typeof webapis.avplay.open==='function')}catch(e){return false}}
 function applyMute(){
   try{vid.muted=muted;vid.volume=muted?0:1}catch(e){}
@@ -230,9 +236,13 @@ function start(i){
      handles Range/redirects. Longer timeouts (30s AVPlay / 25s HTML5):
      15s was too short for these files on a slow first fetch. */
   attempts=[];
-  if(hasAvplay()){attempts.push({engine:'AVPlay',url:proxied(it.videoUrl),timeout:30000});attempts.push({engine:'AVPlay',url:it.videoUrl,timeout:30000})}
-  attempts.push({engine:'HTML5',url:proxied(it.videoUrl),timeout:25000});
-  attempts.push({engine:'HTML5',url:it.videoUrl,timeout:25000});
+  if(it.direct){attempts.push({engine:'HTML5',url:it.videoUrl,timeout:25000});
+    if(hasAvplay())attempts.push({engine:'AVPlay',url:it.videoUrl,timeout:30000});}
+  else{
+    if(hasAvplay()){attempts.push({engine:'AVPlay',url:proxied(it.videoUrl),timeout:30000});attempts.push({engine:'AVPlay',url:it.videoUrl,timeout:30000})}
+    attempts.push({engine:'HTML5',url:proxied(it.videoUrl),timeout:25000});
+    attempts.push({engine:'HTML5',url:it.videoUrl,timeout:25000});
+  }
   attemptIdx=0;
   render();
   if(muted)toast('الصوت مكتوم — اضغط OK أو الأزرق للصوت');
@@ -326,36 +336,109 @@ function useItems(list,note){
     categories=[{id:'all',nameAr:'الكل'},{id:'facebook',nameAr:'فيسبوك'},{id:'instagram',nameAr:'إنستجرام'},{id:'tiktok',nameAr:'تيك توك'},{id:'x',nameAr:'إكس'}].map(function(c){return{id:c.id,nameAr:c.nameAr,count:c.id==='all'?allItems.length:allItems.filter(function(y){return y.category===c.id}).length}});
   }
   items=allItems;catIdx=0;
-  if(!allItems.length){$('loadingText').textContent='مفيش ريلز متاحة دلوقتي — اضغط 0 للتحديث';$('loading').className='';if(note)toast(note);return}
+  if(!allItems.length){$('loadingText').textContent='مفيش ريلز متاحة دلوقتي — اضغط 0 للتحديث (صوّر التشخيص تحت)';$('loading').className='';if(note)toast(note);return}
   $('loading').className='hidden';
   if(note)toast(note);
   start(0);
 }
+function fetchJson(url,timeoutMs){
+  return new Promise(function(resolve,reject){
+    var done=false;
+    var t=setTimeout(function(){if(!done){done=true;reject(new Error('timeout '+timeoutMs+'ms'))}},timeoutMs);
+    fetch(url).then(function(r){
+      if(!r.ok)throw new Error('http '+r.status);
+      return r.json();
+    }).then(function(d){if(!done){done=true;clearTimeout(t);resolve(d)}})
+    .catch(function(e){if(!done){done=true;clearTimeout(t);reject(e)}});
+  });
+}
+function healthCheck(attempt){
+  return fetchJson(SERVICE+'/health',4000).then(function(h){
+    diag('service: OK v'+(h.version||'?')+' (try '+attempt+')');return true;
+  }).catch(function(e){
+    diag('service: no answer try '+attempt+' ('+(e.message||e)+')');
+    if(attempt>=3)return false;
+    return new Promise(function(res){setTimeout(res,attempt*1500)}).then(function(){return healthCheck(attempt+1)});
+  });
+}
+/* Last resort if the TV service never starts: resolve 2 public reels in
+   the app itself. CORS will usually block this; diag shows the result. */
+function resolveInApp(){
+  diag('fallback: resolving in app...');
+  var jobs=FALLBACK_URLS.slice(0,4).map(function(u){
+    var target=u,platform='facebook';
+    var m=u.match(/instagram\.com\/reel\/([A-Za-z0-9_-]+)/);
+    if(m){platform='instagram';target='https://www.instagram.com/reel/'+m[1]+'/embed/captioned/';}
+    else if(/tiktok/.test(u)){platform='tiktok';}
+    else target='https://www.facebook.com/plugins/video.php?href='+encodeURIComponent(u)+'&show_text=0';
+    return fetch(target).then(function(r){return r.text()}).then(function(html){
+      var mm=html.match(/"video_url":"([^"]+)"/)||html.match(/"hd_src":"([^"]+)"/)||
+             html.match(/"sd_src":"([^"]+)"/)||html.match(/"playAddr":"([^"]+)"/);
+      if(!mm)return null;
+      var v=mm[1].replace(/\\u0026/g,'&').replace(/\\\//g,'/');
+      return {id:platform+'-app-'+Math.random(),title:platform+' Reel',author:'',
+        source:platform,category:platform,categoryAr:platform,social:true,direct:true,
+        videoUrl:v,shareUrl:u,poster:''};
+    }).catch(function(e){diag('fallback '+platform+': '+(e.message||e));return null});
+  });
+  return Promise.all(jobs).then(function(list){
+    var ok=list.filter(Boolean);
+    diag('fallback: '+ok.length+' reels resolved in app');
+    return ok;
+  });
+}
 function loadFeed(refresh,silent){
-  var done=false;
-  var timer=setTimeout(function(){if(!done){done=true;useItems(FALLBACK,'الخدمة مش شغالة — اضغط 0 للتحديث')}},90000); /* resolving 24 social reels + slow TV network */
-  try{
-    fetch(SERVICE+'/feed'+(refresh?'?refresh=1':'')).then(function(r){return r.json()}).then(function(doc){
-      if(done)return;done=true;clearTimeout(timer);
-      if(doc&&doc.categories&&doc.categories.length)categories=doc.categories;
-      if(silent&&allItems.length&&doc&&doc.items&&doc.items.length){
-        var curId=current()?current().id:'',curCat=categories[catIdx]?categories[catIdx].id:'all';
-        var fresh=doc.items.filter(isSocial);
-        if(fresh.length){allItems=fresh;
-          categories=[{id:'all',nameAr:'الكل'},{id:'facebook',nameAr:'فيسبوك'},{id:'instagram',nameAr:'إنستجرام'},{id:'tiktok',nameAr:'تيك توك'},{id:'x',nameAr:'إكس'}].map(function(c){return{id:c.id,nameAr:c.nameAr,count:c.id==='all'?allItems.length:allItems.filter(function(y){return y.category===c.id}).length}});
-          catIdx=0;for(var ci=0;ci<categories.length;ci++)if(categories[ci].id===curCat)catIdx=ci;
-          items=(curCat==='all')?allItems:allItems.filter(function(x){return x.category===curCat});
-          if(!items.length)items=allItems;
-          for(var ii=0;ii<items.length;ii++)if(items[ii].id===curId){idx=ii;break}
-          render();return;
+  if(!silent){$('loading').className='';diagLines=[];diag('loading first 6 reels...')}
+  healthCheck(1).then(function(up){
+    if(!up&&!silent){
+      return resolveInApp().then(function(ok){
+        if(ok.length)useItems(ok,'');
+        else useItems([],'الخدمة مش شغالة — صوّر التشخيص');
+      });
+    }
+    var attempt=0;
+    function tryFeed(){
+      attempt++;
+      var url=SERVICE+'/feed?limit=6'+(refresh?'&refresh=1':'');
+      if(!silent)diag('feed: try '+attempt+' limit=6');
+      return fetchJson(url,35000).then(function(doc){
+        var n=(doc&&doc.items)?doc.items.length:0;
+        var src=(doc&&doc.sources)?doc.sources:{};
+        diag('feed: '+n+' reels, '+(src.ms||'?')+'ms, feedJson='+(src.feedJson||'?')+', social='+(src.social||'?'));
+        if(doc&&doc.categories&&doc.categories.length)categories=doc.categories;
+        if(n>0){
+          useItems(doc.items,refresh&&!silent?'اتحدث الفيد ✓':'');
+          /* background: full 24, merged silently without interrupting */
+          setTimeout(function(){
+            fetchJson(SERVICE+'/feed?limit=24',60000).then(function(full){
+              if(full&&full.items&&full.items.length>allItems.length){
+                var curId=current()?current().id:'';
+                allItems=full.items.filter(isSocial);
+                categories=[{id:'all',nameAr:'الكل'},{id:'facebook',nameAr:'فيسبوك'},{id:'instagram',nameAr:'إنستجرام'},{id:'tiktok',nameAr:'تيك توك'},{id:'x',nameAr:'إكس'}].map(function(c){return{id:c.id,nameAr:c.nameAr,count:c.id==='all'?allItems.length:allItems.filter(function(y){return y.category===c.id}).length}});
+                var cat=categories[catIdx]?categories[catIdx].id:'all';
+                items=(cat==='all')?allItems:allItems.filter(function(x){return x.category===cat});
+                if(!items.length)items=allItems;
+                for(var ii=0;ii<items.length;ii++)if(items[ii].id===curId){idx=ii;break}
+                render();toast('بقى عندك '+allItems.length+' ريل');
+              }
+            }).catch(function(){});
+          },3000);
+          return;
         }
-      }
-      useItems((doc&&doc.items)||[],refresh&&!silent?'اتحدث الفيد ✓':'');
-    }).catch(function(){
-      if(done)return;done=true;clearTimeout(timer);
-      useItems(FALLBACK,'الخدمة مش شغالة — اضغط 0 للتحديث');
-    });
-  }catch(e){clearTimeout(timer);useItems(FALLBACK,'عينات مدمجة')}
+        if(attempt<2&&!silent)return new Promise(function(res){setTimeout(res,1500)}).then(tryFeed);
+        if(!silent)return resolveInApp().then(function(ok){
+          if(ok.length)useItems(ok,'');else useItems([],'مفيش ريلز — صوّر التشخيص');
+        });
+      }).catch(function(e){
+        diag('feed: error try '+attempt+' ('+(e.message||e)+')');
+        if(attempt<3)return new Promise(function(res){setTimeout(res,attempt*2000)}).then(tryFeed);
+        if(!silent)return resolveInApp().then(function(ok){
+          if(ok.length)useItems(ok,'');else useItems([],'الخدمة مش شغالة — صوّر التشخيص');
+        });
+      });
+    }
+    return tryFeed();
+  });
 }
 /* Remote keys. Double-press guard: a key must be released (keyup) before the
    same key is accepted again (2s safety if keyup is lost), plus 350ms
