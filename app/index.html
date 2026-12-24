@@ -43,7 +43,7 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
 <body>
 <div id="stage">
   <object id="avplay" type="application/avplayer" width="1920" height="1080" class="hidden"></object>
-  <video id="vid" playsinline muted></video>
+  <video id="vid" playsinline></video>
   <video id="preload" class="hidden" preload="metadata" muted></video>
   <div id="topbar"><div id="logo">Ooka <span>Feed</span></div><div id="counter"></div></div>
   <div id="actions">
@@ -75,14 +75,13 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
 'use strict';
 var SERVICE='http://127.0.0.1:8100';
 var FALLBACK=[
- {id:'sample-bbb-720',title:'Big Buck Bunny 720p (sample)',author:'Blender Foundation',source:'sample',videoUrl:'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4',shareUrl:'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts',playable:true},
- {id:'sample-sintel-720',title:'Sintel 720p (sample)',author:'Blender Foundation',source:'sample',videoUrl:'https://test-videos.co.uk/vids/sintel/mp4/h264/720/Sintel_720_10s_1MB.mp4',shareUrl:'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts',playable:true},
- {id:'sample-jellyfish-720',title:'Jellyfish 720p (sample)',author:'test-videos.co.uk',source:'sample',videoUrl:'https://test-videos.co.uk/vids/jellyfish/mp4/h264/720/Jellyfish_720_10s_1MB.mp4',shareUrl:'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts',playable:true},
- {id:'sample-flower',title:'Flower (sample)',author:'MDN / CC0',source:'sample',videoUrl:'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',shareUrl:'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts',playable:true}
+ {"id": "sample-audio-5s", "title": "عينة بصوت 1 (5 ثواني)", "author": "samplelib", "source": "sample", "videoUrl": "https://download.samplelib.com/mp4/sample-5s.mp4", "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts", "playable": true},
+ {"id": "sample-audio-10s", "title": "عينة بصوت 2 (10 ثواني)", "author": "samplelib", "source": "sample", "videoUrl": "https://download.samplelib.com/mp4/sample-10s.mp4", "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts", "playable": true},
+ {"id": "sample-audio-15s", "title": "عينة بصوت 3 (15 ثانية)", "author": "samplelib", "source": "sample", "videoUrl": "https://download.samplelib.com/mp4/sample-15s.mp4", "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts", "playable": true}
 ];
 function $(id){return document.getElementById(id)}
 var vid=$('vid'),items=[],idx=0,shareOnly=0,exitArmed=false,toastTimer=null;
-var muted=true,usingAvplay=false,paused=false,attempts=[],attemptIdx=0,attemptToken=0,attemptTimer=null;
+var muted=false,soundUnlocked=false,usingAvplay=false,paused=false,attempts=[],attemptIdx=0,attemptToken=0,attemptTimer=null;
 function loadSet(key){try{return JSON.parse(localStorage.getItem(key)||'{}')}catch(e){return{}}}
 function saveSet(key,obj){try{localStorage.setItem(key,JSON.stringify(obj))}catch(e){}}
 var likes=loadSet('ookaFeed.likes'),saved=loadSet('ookaFeed.saved');
@@ -91,9 +90,20 @@ function current(){return items[idx]||null}
 function proxied(url){return SERVICE+'/proxy?url='+encodeURIComponent(url)}
 function hasAvplay(){try{return !!(window.webapis&&webapis.avplay&&typeof webapis.avplay.open==='function')}catch(e){return false}}
 function applyMute(){
-  try{vid.muted=muted}catch(e){}
-  try{if(window.webapis&&webapis.audiocontrol&&webapis.audiocontrol.setMute)webapis.audiocontrol.setMute(muted)}catch(e){}
+  try{vid.muted=muted;vid.volume=muted?0:1}catch(e){}
+  /* Never system-mute the TV: v1.0.1 system-mute at start left sound off
+     even after OK. Only ever force system unmute when sound is wanted. */
+  if(!muted){
+    try{if(window.webapis&&webapis.audiocontrol&&webapis.audiocontrol.setMute)webapis.audiocontrol.setMute(false)}catch(e){}
+    try{if(window.webapis&&webapis.audiocontrol&&webapis.audiocontrol.setVolume)webapis.audiocontrol.setVolume(100)}catch(e){}
+  }
   try{if(window.webapis&&webapis.avplay&&webapis.avplay.setVolume)webapis.avplay.setVolume(muted?0:100)}catch(e){}
+}
+function forceUnmute(){
+  muted=false;soundUnlocked=true;applyMute();
+  /* AVPlay/audiocontrol sometimes ignore volume set before PLAYING state;
+     repeat shortly after play starts. */
+  setTimeout(applyMute,400);setTimeout(applyMute,1200);
 }
 function render(){
   var it=current();if(!it)return;
@@ -102,7 +112,7 @@ function render(){
   $('author').textContent=(it.author||'')+(it.source?'  •  '+it.source:'');
   $('likeBadge').className='badge'+(likes[it.id]?' on':'');
   $('saveBadge').className='badge save'+(saved[it.id]?' on':'');
-  $('muteBadge').textContent=muted?'الصوت مكتوم — OK أو الأزرق للصوت':'الصوت شغال';
+  $('muteBadge').textContent=muted?'الصوت مكتوم — OK أو الأزرق للصوت':'الصوت شغال — الأزرق للكتم';
 }
 function stopEngines(){
   clearTimeout(attemptTimer);
@@ -140,16 +150,25 @@ function attemptPlay(){
       av.prepareAsync(function(){
         if(token!==attemptToken)return;
         try{av.setDisplayRect(0,0,window.innerWidth||1920,window.innerHeight||1080)}catch(e){}
-        applyMute();
+        if(!muted)forceUnmute();else applyMute();
         try{av.play()}catch(e){failAttempt(token,'avplay play')}
+        if(!muted){setTimeout(applyMute,400);setTimeout(applyMute,1200)}
       },function(err){failAttempt(token,'prepare '+(err||''))});
     }catch(e){failAttempt(token,'avplay open')}
   }else{
     usingAvplay=false;$('avplay').className='hidden';vid.className='';
-    vid.muted=true; /* muted autoplay always; unmute on OK/blue */
+    vid.muted=muted;vid.volume=muted?0:1; /* start UNMUTED (v1.0.2) */
     vid.src=a.url;vid.load();
     var p=vid.play();
-    if(p&&p.catch)p.catch(function(){failAttempt(token,'html5 play')});
+    if(p&&p.catch)p.catch(function(){
+      if(token!==attemptToken)return;
+      if(!muted){ /* unmuted autoplay blocked: play muted, OK unmutes */
+        muted=true;soundUnlocked=false;vid.muted=true;render();
+        toast('اضغط OK للصوت');
+        var p2=vid.play();
+        if(p2&&p2.catch)p2.catch(function(){failAttempt(token,'html5 play')});
+      }else failAttempt(token,'html5 play');
+    });
   }
   render();
 }
@@ -159,11 +178,13 @@ function start(i){
   exitArmed=false;attemptToken++;
   var it=current();
   vid.poster=it.poster||'';
-  /* Attempt order: AVPlay via proxy -> AVPlay direct -> HTML5 via proxy -> HTML5 direct */
+  /* Attempt order v1.0.2: HTML5 direct (unmuted) -> HTML5 proxy ->
+     AVPlay proxy -> AVPlay direct. HTML5 first because AVPlay start-muted
+     left the TV silent in v1.0.1. */
   attempts=[];
-  if(hasAvplay()){attempts.push({engine:'AVPlay',url:proxied(it.videoUrl)});attempts.push({engine:'AVPlay',url:it.videoUrl})}
-  attempts.push({engine:'HTML5',url:proxied(it.videoUrl)});
   attempts.push({engine:'HTML5',url:it.videoUrl});
+  attempts.push({engine:'HTML5',url:proxied(it.videoUrl)});
+  if(hasAvplay()){attempts.push({engine:'AVPlay',url:proxied(it.videoUrl)});attempts.push({engine:'AVPlay',url:it.videoUrl})}
   attemptIdx=0;
   render();
   if(muted)toast('الصوت مكتوم — اضغط OK أو الأزرق للصوت');
@@ -173,7 +194,7 @@ function next(){start(idx+1)}
 function prev(){start(idx-1)}
 function toggleLike(){var it=current();if(!it)return;if(likes[it.id]){delete likes[it.id];toast('اتشال اللايك')}else{likes[it.id]=1;toast('♥ لايك')}saveSet('ookaFeed.likes',likes);render()}
 function toggleSave(){var it=current();if(!it)return;if(saved[it.id]){delete saved[it.id];toast('اتشال من المحفوظة')}else{saved[it.id]=1;toast('اتحفظ')}saveSet('ookaFeed.saved',saved);render()}
-function setMuted(m){muted=m;applyMute();toast(muted?'الصوت مكتوم':'الصوت شغال');render()}
+function setMuted(m){if(m){muted=true;applyMute()}else forceUnmute();toast(muted?'الصوت مكتوم':'الصوت شغال');render()}
 function toggleMute(){setMuted(!muted)}
 function togglePause(){
   if(usingAvplay){
@@ -257,7 +278,7 @@ function handle(code){
   else if(code===406)toggleMute();               /* blue */
   else if(code===13||code===29443||code===415||code===19||code===10252){
     if(shareOpen())closeShare();
-    else if(muted){exitArmed=false;setMuted(false);if(paused)togglePause()}
+    else if(muted||!soundUnlocked){exitArmed=false;setMuted(false);if(paused)togglePause()}
     else{exitArmed=false;togglePause()}
   }
   else if(code===10009||code===461||code===8||code===27||code===166)goBack();
