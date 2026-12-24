@@ -75,13 +75,13 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
   <div id="loading">
     <h1>Ooka Feed</h1>
     <p id="loadingText">جارٍ تحميل الريلز…</p>
-    <div id="diag">Ooka Feed v1.3.2</div>
+    <div id="diag">Ooka Feed v1.3.3</div>
   </div>
 </div>
 <script>
 'use strict';
 var SERVICE='http://127.0.0.1:8100';
-var APP_VERSION='1.3.2';
+var APP_VERSION='1.3.3';
 var FALLBACK=[];
 var FALLBACK_URLS=["https://www.instagram.com/reel/DhU5yXNTPhg/","https://facebook.com/reel/2624101188070035/","https://www.tiktok.com/@aminuteofenglish/video/7722758531228683533/","https://facebook.com/reel/1391000719693675/","https://www.instagram.com/reel/DhUaA3CBv3L/","https://www.tiktok.com/@aminuteofenglish/video/7722581464587439374/"];
 var diagLines=[];
@@ -353,6 +353,8 @@ function fetchJson(url,timeoutMs){
   });
 }
 function healthCheck(attempt){
+  if(attempt===2)SERVICE='http://127.0.0.1:8101';
+  if(attempt===3)SERVICE='http://127.0.0.1:8100';
   return fetchJson(SERVICE+'/health',4000).then(function(h){
     diag('service: OK v'+(h.version||'?')+' (try '+attempt+')');return true;
   }).catch(function(e){
