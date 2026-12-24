@@ -46,7 +46,7 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
 <div id="stage">
   <object id="avplay" type="application/avplayer" width="1920" height="1080" class="hidden"></object>
   <video id="vid" playsinline></video>
-  <video id="preload" class="hidden" preload="metadata" muted></video>
+  <video id="preload" class="hidden" preload="auto" muted playsinline></video>
   <div id="topbar"><div id="logo">Ooka <span>Feed</span></div><div id="counter"></div></div>
   <div id="actions">
     <div><span class="dot red"></span>أحمر: لايك</div>
@@ -79,19 +79,22 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
 <script>
 'use strict';
 var SERVICE='http://127.0.0.1:8100';
-var FALLBACK=[{"id": "coverr-coverr-train-in-the-woods-2841", "title": "Train in the woods", "author": "Coverr", "source": "coverr", "category": "nature", "categoryAr": "طبيعة", "videoUrl": "https://cdn.coverr.co/videos/coverr-train-in-the-woods-2841/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-train-in-the-woods-2841/thumbnail?width=480", "width": 640, "height": 1136, "duration": 21, "playable": true}, {"id": "coverr-coverr-waves-crashing-near-the-coast-4158", "title": "Waves crashing near the coast", "author": "Coverr", "source": "coverr", "category": "sea", "categoryAr": "بحر وشاطئ", "videoUrl": "https://cdn.coverr.co/videos/coverr-waves-crashing-near-the-coast-4158/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-waves-crashing-near-the-coast-4158/thumbnail?width=480", "width": 640, "height": 1136, "duration": 37, "playable": true}, {"id": "coverr-coverr-overhead-view-of-the-highway-8903", "title": "Overhead view of the highway", "author": "Coverr", "source": "coverr", "category": "city", "categoryAr": "مدينة", "videoUrl": "https://cdn.coverr.co/videos/coverr-overhead-view-of-the-highway-8903/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-overhead-view-of-the-highway-8903/thumbnail?width=480", "width": 640, "height": 1136, "duration": 13, "playable": true}, {"id": "coverr-coverr-a-girl-spends-time-at-an-outdoor-caf-1287", "title": "A girl spends time at an outdoor café", "author": "Coverr", "source": "coverr", "category": "people", "categoryAr": "ناس", "videoUrl": "https://cdn.coverr.co/videos/coverr-a-girl-spends-time-at-an-outdoor-caf-1287/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-a-girl-spends-time-at-an-outdoor-caf-1287/thumbnail?width=480", "width": 640, "height": 1136, "duration": 23, "playable": true}, {"id": "coverr-coverr-berries-5610", "title": "Berries", "author": "Coverr", "source": "coverr", "category": "food", "categoryAr": "أكل وشرب", "videoUrl": "https://cdn.coverr.co/videos/coverr-berries-5610/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-berries-5610/thumbnail?width=480", "width": 640, "height": 1136, "duration": 18, "playable": true}, {"id": "coverr-coverr-horse-and-carriage-on-the-road-2876", "title": "Horse and carriage on the road", "author": "Coverr", "source": "coverr", "category": "animals", "categoryAr": "حيوانات", "videoUrl": "https://cdn.coverr.co/videos/coverr-horse-and-carriage-on-the-road-2876/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-horse-and-carriage-on-the-road-2876/thumbnail?width=480", "width": 640, "height": 1136, "duration": 18, "playable": true}, {"id": "mixkit-51792", "title": "Road that passes through the rugged relief of a desert.", "author": "Mixkit", "source": "mixkit", "category": "travel", "categoryAr": "سفر", "videoUrl": "https://assets.mixkit.co/videos/51792/51792-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/51792/51792-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 22, "playable": true}, {"id": "coverr-coverr-timelapse-journey-in-sweden-2075", "title": "Timelapse journey in Sweden", "author": "Coverr", "source": "coverr", "category": "general", "categoryAr": "عام", "videoUrl": "https://cdn.coverr.co/videos/coverr-timelapse-journey-in-sweden-2075/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-timelapse-journey-in-sweden-2075/thumbnail?width=480", "width": 640, "height": 1136, "duration": 16, "playable": true}, {"id": "coverr-coverr-sun-shining-on-the-leaves-4502", "title": "Sun shining on the leaves", "author": "Coverr", "source": "coverr", "category": "nature", "categoryAr": "طبيعة", "videoUrl": "https://cdn.coverr.co/videos/coverr-sun-shining-on-the-leaves-4502/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-sun-shining-on-the-leaves-4502/thumbnail?width=480", "width": 640, "height": 1136, "duration": 20, "playable": true}, {"id": "coverr-coverr-a-lake-near-mountains-9570", "title": "A lake near mountains", "author": "Coverr", "source": "coverr", "category": "sea", "categoryAr": "بحر وشاطئ", "videoUrl": "https://cdn.coverr.co/videos/coverr-a-lake-near-mountains-9570/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-a-lake-near-mountains-9570/thumbnail?width=480", "width": 640, "height": 1136, "duration": 15, "playable": true}, {"id": "coverr-coverr-underground-subway-arrival-6847", "title": "Underground subway arrival", "author": "Coverr", "source": "coverr", "category": "city", "categoryAr": "مدينة", "videoUrl": "https://cdn.coverr.co/videos/coverr-underground-subway-arrival-6847/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-underground-subway-arrival-6847/thumbnail?width=480", "width": 640, "height": 1136, "duration": 15, "playable": true}, {"id": "coverr-coverr-a-guy-picking-up-trash-at-the-beach-9233", "title": "A guy picking up trash at the beach", "author": "Coverr", "source": "coverr", "category": "people", "categoryAr": "ناس", "videoUrl": "https://cdn.coverr.co/videos/coverr-a-guy-picking-up-trash-at-the-beach-9233/360p.mp4", "shareUrl": "https://coverr.co/stock-video-footage/vertical", "poster": "https://cdn.coverr.co/videos/coverr-a-guy-picking-up-trash-at-the-beach-9233/thumbnail?width=480", "width": 640, "height": 1136, "duration": 24, "playable": true}];
+var FALLBACK=[{"id": "mixkit-51792", "title": "Road that passes through the rugged relief of a desert.", "author": "Mixkit", "source": "mixkit", "category": "travel", "categoryAr": "سفر", "videoUrl": "https://assets.mixkit.co/videos/51792/51792-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/51792/51792-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 22, "playable": true}, {"id": "mixkit-1170", "title": "Sun setting or rising over palm trees.", "author": "Mixkit", "source": "mixkit", "category": "general", "categoryAr": "عام", "videoUrl": "https://assets.mixkit.co/videos/1170/1170-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/1170/1170-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 34, "playable": true}, {"id": "mixkit-51506", "title": "Aerial view of sea waves crash at a rock .", "author": "Mixkit", "source": "mixkit", "category": "sea", "categoryAr": "بحر وشاطئ", "videoUrl": "https://assets.mixkit.co/videos/51506/51506-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/51506/51506-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 25, "playable": true}, {"id": "mixkit-1548", "title": "Panting dog.", "author": "Mixkit", "source": "mixkit", "category": "animals", "categoryAr": "حيوانات", "videoUrl": "https://assets.mixkit.co/videos/1548/1548-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/1548/1548-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 15, "playable": true}, {"id": "mixkit-51502", "title": "Overhead view of a rocky coast and waves crashing.", "author": "Mixkit", "source": "mixkit", "category": "nature", "categoryAr": "طبيعة", "videoUrl": "https://assets.mixkit.co/videos/51502/51502-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/51502/51502-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 16, "playable": true}, {"id": "mixkit-12171", "title": "Serving Parmesan cheese in spaghetti bolognese close up engraving.", "author": "Mixkit", "source": "mixkit", "category": "food", "categoryAr": "أكل وشرب", "videoUrl": "https://assets.mixkit.co/videos/12171/12171-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/12171/12171-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 15, "playable": true}, {"id": "mixkit-51283", "title": "Silhouette of a dancer in a performance on a colorful background.", "author": "Mixkit", "source": "mixkit", "category": "people", "categoryAr": "ناس", "videoUrl": "https://assets.mixkit.co/videos/51283/51283-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/51283/51283-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 15, "playable": true}, {"id": "mixkit-49878", "title": "Big city at night from an aerial shot.", "author": "Mixkit", "source": "mixkit", "category": "city", "categoryAr": "مدينة", "videoUrl": "https://assets.mixkit.co/videos/49878/49878-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/49878/49878-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 14, "playable": true}, {"id": "mixkit-3351", "title": "Tourists skiing on a snowy slope in Canada.", "author": "Mixkit", "source": "mixkit", "category": "travel", "categoryAr": "سفر", "videoUrl": "https://assets.mixkit.co/videos/3351/3351-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/3351/3351-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 15, "playable": true}, {"id": "mixkit-1197", "title": "Wooden pier over a body of water.", "author": "Mixkit", "source": "mixkit", "category": "general", "categoryAr": "عام", "videoUrl": "https://assets.mixkit.co/videos/1197/1197-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/1197/1197-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 22, "playable": true}, {"id": "mixkit-42736", "title": "Woman petting her dog on the lawn.", "author": "Mixkit", "source": "mixkit", "category": "animals", "categoryAr": "حيوانات", "videoUrl": "https://assets.mixkit.co/videos/42736/42736-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/42736/42736-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 13, "playable": true}, {"id": "mixkit-40657", "title": "Meadow covered with grass and trees in the blazing sun.", "author": "Mixkit", "source": "mixkit", "category": "nature", "categoryAr": "طبيعة", "videoUrl": "https://assets.mixkit.co/videos/40657/40657-720.mp4", "shareUrl": "https://mixkit.co/free-stock-video/vertical/", "poster": "https://assets.mixkit.co/videos/40657/40657-thumb-360-0.jpg", "width": 720, "height": 1280, "duration": 8, "playable": true}];
 function $(id){return document.getElementById(id)}
 var vid=$('vid'),items=[],allItems=[],categories=[],catIdx=0,idx=0,shareOnly=0,exitArmed=false,toastTimer=null;
 var muted=false,soundUnlocked=false,usingAvplay=false,paused=false,attempts=[],attemptIdx=0,attemptToken=0,attemptTimer=null;
 /* v1.1.1 anti auto-skip state: advance ONLY on a genuine ended. */
 var errorState=false,playbackStarted=false,endedHandled=false,suppressEventsUntil=0;
-var playStartedAt=0,maxProgressPct=0,lastPositionSec=0,durationSec=0;
+var playStartedAt=0,maxProgressPct=0,lastPositionSec=0,durationSec=0,preloadTimer=null,preloadedId='';
 function loadSet(key){try{return JSON.parse(localStorage.getItem(key)||'{}')}catch(e){return{}}}
 function saveSet(key,obj){try{localStorage.setItem(key,JSON.stringify(obj))}catch(e){}}
 var likes=loadSet('ookaFeed.likes'),saved=loadSet('ookaFeed.saved');
 function toast(msg){$('toastText').textContent=msg;$('toast').className='';clearTimeout(toastTimer);toastTimer=setTimeout(function(){$('toast').className='hidden'},2400)}
 function current(){return items[idx]||null}
 function proxied(url){return SERVICE+'/proxy?url='+encodeURIComponent(url)}
+/* v1.1.2: Mixkit 720 only, enforced in the app too so a stale service or
+   cached feed.json can never bring Coverr (TV failures) back. */
+function isMixkit720(it){return !!(it&&it.source==='mixkit'&&/^https:\/\/assets\.mixkit\.co\/videos\/(\d+)\/\1-720\.mp4$/.test(it.videoUrl||''))}
 function hasAvplay(){try{return !!(window.webapis&&webapis.avplay&&typeof webapis.avplay.open==='function')}catch(e){return false}}
 function applyMute(){
   try{vid.muted=muted;vid.volume=muted?0:1}catch(e){}
@@ -168,7 +171,7 @@ function attemptPlay(){
   playbackStarted=false;playStartedAt=0;maxProgressPct=0;lastPositionSec=0;
   $('progress').style.width='0';
   clearTimeout(attemptTimer);
-  attemptTimer=setTimeout(function(){failAttempt(token,'timeout')},15000);
+  attemptTimer=setTimeout(function(){failAttempt(token,'timeout')},a.timeout||30000);
   if(a.engine==='AVPlay'){
     usingAvplay=true;vid.className='hidden';$('avplay').className='';
     var av=webapis.avplay;
@@ -178,7 +181,9 @@ function attemptPlay(){
       try{av.setDisplayRect(0,0,W,H)}catch(e){}
       try{if(av.setDisplayMethod)av.setDisplayMethod('PLAYER_DISPLAY_MODE_FULL_SCREEN')}catch(e){}
       av.setListener({
-        onbufferingcomplete:function(){if(token===attemptToken){clearTimeout(attemptTimer);playbackStarted=true;if(!playStartedAt)playStartedAt=Date.now()}},
+        onbufferingstart:function(){if(token===attemptToken&&!playbackStarted){clearTimeout(attemptTimer);attemptTimer=setTimeout(function(){failAttempt(token,'buffering timeout')},30000)}},
+        onbufferingprogress:function(){if(token===attemptToken&&!playbackStarted){clearTimeout(attemptTimer);attemptTimer=setTimeout(function(){failAttempt(token,'buffering timeout')},30000)}},
+        onbufferingcomplete:function(){if(token===attemptToken){clearTimeout(attemptTimer);playbackStarted=true;if(!playStartedAt)playStartedAt=Date.now();preloadNext()}},
         oncurrentplaytime:function(ms){if(token!==attemptToken)return;clearTimeout(attemptTimer);
           if(!playStartedAt)playStartedAt=Date.now();
           try{noteProgress(ms/1000,(av.getDuration()||0)/1000)}catch(e){noteProgress(ms/1000,0)}},
@@ -220,17 +225,35 @@ function start(i){
   $('progress').style.width='0';
   var it=current();
   vid.poster=it.poster||'';
-  /* Attempt order v1.0.2: HTML5 direct (unmuted) -> HTML5 proxy ->
-     AVPlay proxy -> AVPlay direct. HTML5 first because AVPlay start-muted
-     left the TV silent in v1.0.1. */
+  /* Attempt order v1.1.2: AVPlay proxy -> AVPlay direct -> HTML5 proxy ->
+     HTML5 direct. AVPlay (hardware decode) first: HTML5-first stalled on
+     many Mixkit 720 files (3-12MB) on Tizen 4; proxy first so the service
+     handles Range/redirects. Longer timeouts (30s AVPlay / 25s HTML5):
+     15s was too short for these files on a slow first fetch. */
   attempts=[];
-  attempts.push({engine:'HTML5',url:it.videoUrl});
-  attempts.push({engine:'HTML5',url:proxied(it.videoUrl)});
-  if(hasAvplay()){attempts.push({engine:'AVPlay',url:proxied(it.videoUrl)});attempts.push({engine:'AVPlay',url:it.videoUrl})}
+  if(hasAvplay()){attempts.push({engine:'AVPlay',url:proxied(it.videoUrl),timeout:30000});attempts.push({engine:'AVPlay',url:it.videoUrl,timeout:30000})}
+  attempts.push({engine:'HTML5',url:proxied(it.videoUrl),timeout:25000});
+  attempts.push({engine:'HTML5',url:it.videoUrl,timeout:25000});
   attemptIdx=0;
   render();
   if(muted)toast('الصوت مكتوم — اضغط OK أو الأزرق للصوت');
   attemptPlay();
+}
+function preloadNext(){
+  /* Warm the next clip (proxied URL, same route AVPlay will use) a few
+     seconds after the current one is actually playing, so preloading does
+     not starve the current stream. Hidden muted element, never played. */
+  if(items.length<2)return;
+  var token=attemptToken;
+  clearTimeout(preloadTimer);
+  preloadTimer=setTimeout(function(){
+    if(token!==attemptToken||errorState)return;
+    var nxt=items[(idx+1)%items.length];
+    if(!nxt||preloadedId===nxt.id)return;
+    preloadedId=nxt.id;
+    try{var pre=$('preload');pre.muted=true;pre.preload='auto';pre.src=proxied(nxt.videoUrl);pre.load()}catch(e){}
+    try{if(nxt.poster){var im=new Image();im.src=nxt.poster}}catch(e){}
+  },4000);
 }
 function next(){start(idx+1)}
 function prev(){start(idx-1)}
@@ -275,7 +298,7 @@ vid.addEventListener('error',function(){
   if(usingAvplay||errorState||Date.now()<suppressEventsUntil)return;
   failAttempt(attemptToken,'html5 error');
 });
-vid.addEventListener('playing',function(){clearTimeout(attemptTimer);playbackStarted=true;if(!playStartedAt)playStartedAt=Date.now();applyMute()});
+vid.addEventListener('playing',function(){clearTimeout(attemptTimer);playbackStarted=true;if(!playStartedAt)playStartedAt=Date.now();applyMute();preloadNext()});
 function applyCategory(){
   var cat=categories[catIdx]||{id:'all',nameAr:'الكل'};
   items=(cat.id==='all')?allItems:allItems.filter(function(x){return x.category===cat.id});
@@ -293,13 +316,15 @@ function cycleCategory(dir){
 }
 function useItems(list,note){
   var playable=[],so=0,i;
-  for(i=0;i<list.length;i++){if(list[i]&&list[i].videoUrl)playable.push(list[i]);else so++}
-  shareOnly=so;
+  for(i=0;i<list.length;i++){if(isMixkit720(list[i]))playable.push(list[i]);else so++}
+  shareOnly=0; /* non-Mixkit items are dropped, not share-only (v1.1.2) */
   allItems=playable.length?playable:FALLBACK;
   if(!categories.length){
     var seen={};categories=[{id:'all',nameAr:'الكل',count:allItems.length}];
     allItems.forEach(function(x){if(x.category&&!seen[x.category]){seen[x.category]=1;
       categories.push({id:x.category,nameAr:x.categoryAr||x.category,count:allItems.filter(function(y){return y.category===x.category}).length})}});
+  }else{
+    categories=categories.map(function(c){return{id:c.id,nameAr:c.nameAr,count:c.id==='all'?allItems.length:allItems.filter(function(y){return y.category===c.id}).length}});
   }
   items=allItems;catIdx=0;
   $('loading').className='hidden';
@@ -308,7 +333,7 @@ function useItems(list,note){
 }
 function loadFeed(refresh){
   var done=false;
-  var timer=setTimeout(function(){if(!done){done=true;useItems(FALLBACK,'الخدمة مش شغالة — عينات مدمجة')}},25000); /* live Coverr+Mixkit refresh takes ~6s */
+  var timer=setTimeout(function(){if(!done){done=true;useItems(FALLBACK,'الخدمة مش شغالة — عينات مدمجة')}},25000); /* live Mixkit refresh + slow TV network */
   try{
     fetch(SERVICE+'/feed'+(refresh?'?refresh=1':'')).then(function(r){return r.json()}).then(function(doc){
       if(done)return;done=true;clearTimeout(timer);
