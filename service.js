@@ -216,7 +216,7 @@ function buildFeed(force, cb) {
       var n = 0; for (var q = 0; q < items.length; q++) if (c.id === 'all' || items[q].category === c.id) n++;
       return { id: c.id, nameAr: c.nameAr, count: n };
     });
-    var payload = { app: 'Ooka Feed', version: '1.1.0', generatedAt: new Date().toISOString(), sources: status, categories: cats, items: items };
+    var payload = { app: 'Ooka Feed', version: '1.1.1', generatedAt: new Date().toISOString(), sources: status, categories: cats, items: items };
     cache = { at: Date.now(), payload: payload };
     cb(null, payload);
   }
@@ -347,7 +347,7 @@ var server = http.createServer(function (req, res) {
   var parsed = url.parse(req.url || '/', true);
   var path = parsed.pathname || '/';
   if (req.method === 'OPTIONS') { res.writeHead(204, corsHeaders({})); return res.end(); }
-  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.1.0' });
+  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.1.1' });
   if (path === '/feed') {
     return buildFeed(parsed.query.refresh === '1', function (err, payload) {
       if (err) return sendJson(res, 502, { error: err.message });
