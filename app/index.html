@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=1920,height=1080">
 <title>Ooka Feed</title>
+<script src="$WEBAPIS/webapis/webapis.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-serif;overflow:hidden}
 #stage{position:absolute;top:0;right:0;bottom:0;left:0;background:#000}
-#vid{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:contain;background:#000}
+#vid,#avplay{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:contain;background:#000}
 #topbar{position:absolute;top:0;right:0;left:0;padding:26px 44px;display:flex;flex-direction:row;justify-content:space-between;align-items:center;background:rgba(0,0,0,.45)}
 #logo{font-size:44px;font-weight:800}
 #logo span{color:#ffd54a}
@@ -41,7 +42,8 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
 </head>
 <body>
 <div id="stage">
-  <video id="vid" playsinline></video>
+  <object id="avplay" type="application/avplayer" width="1920" height="1080" class="hidden"></object>
+  <video id="vid" playsinline muted></video>
   <video id="preload" class="hidden" preload="metadata" muted></video>
   <div id="topbar"><div id="logo">Ooka <span>Feed</span></div><div id="counter"></div></div>
   <div id="actions">
@@ -73,22 +75,25 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
 'use strict';
 var SERVICE='http://127.0.0.1:8100';
 var FALLBACK=[
- {id:'sample-big-buck-bunny',title:'Big Buck Bunny (sample)',author:'Blender Foundation',source:'sample',videoUrl:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',shareUrl:'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts',playable:true},
- {id:'sample-for-bigger-blazes',title:'For Bigger Blazes (sample)',author:'Google Chromecast',source:'sample',videoUrl:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',shareUrl:'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts',playable:true},
- {id:'sample-sintel',title:'Sintel (sample)',author:'Blender Foundation',source:'sample',videoUrl:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',shareUrl:'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts',playable:true}
+ {id:'sample-bbb-720',title:'Big Buck Bunny 720p (sample)',author:'Blender Foundation',source:'sample',videoUrl:'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4',shareUrl:'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts',playable:true},
+ {id:'sample-sintel-720',title:'Sintel 720p (sample)',author:'Blender Foundation',source:'sample',videoUrl:'https://test-videos.co.uk/vids/sintel/mp4/h264/720/Sintel_720_10s_1MB.mp4',shareUrl:'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts',playable:true},
+ {id:'sample-jellyfish-720',title:'Jellyfish 720p (sample)',author:'test-videos.co.uk',source:'sample',videoUrl:'https://test-videos.co.uk/vids/jellyfish/mp4/h264/720/Jellyfish_720_10s_1MB.mp4',shareUrl:'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts',playable:true},
+ {id:'sample-flower',title:'Flower (sample)',author:'MDN / CC0',source:'sample',videoUrl:'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',shareUrl:'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts',playable:true}
 ];
 function $(id){return document.getElementById(id)}
 var vid=$('vid'),items=[],idx=0,shareOnly=0,exitArmed=false,toastTimer=null;
+var muted=true,usingAvplay=false,paused=false,attempts=[],attemptIdx=0,attemptToken=0,attemptTimer=null;
 function loadSet(key){try{return JSON.parse(localStorage.getItem(key)||'{}')}catch(e){return{}}}
 function saveSet(key,obj){try{localStorage.setItem(key,JSON.stringify(obj))}catch(e){}}
 var likes=loadSet('ookaFeed.likes'),saved=loadSet('ookaFeed.saved');
 function toast(msg){$('toastText').textContent=msg;$('toast').className='';clearTimeout(toastTimer);toastTimer=setTimeout(function(){$('toast').className='hidden'},2400)}
 function current(){return items[idx]||null}
-function playUrl(item){
-  /* http mp4 would be mixed-content on the https module page: go via service.
-     https mp4 plays direct (service proxy only as error fallback). */
-  if(/^http:\/\//i.test(item.videoUrl))return SERVICE+'/proxy?url='+encodeURIComponent(item.videoUrl);
-  return item.videoUrl;
+function proxied(url){return SERVICE+'/proxy?url='+encodeURIComponent(url)}
+function hasAvplay(){try{return !!(window.webapis&&webapis.avplay&&typeof webapis.avplay.open==='function')}catch(e){return false}}
+function applyMute(){
+  try{vid.muted=muted}catch(e){}
+  try{if(window.webapis&&webapis.audiocontrol&&webapis.audiocontrol.setMute)webapis.audiocontrol.setMute(muted)}catch(e){}
+  try{if(window.webapis&&webapis.avplay&&webapis.avplay.setVolume)webapis.avplay.setVolume(muted?0:100)}catch(e){}
 }
 function render(){
   var it=current();if(!it)return;
@@ -97,27 +102,85 @@ function render(){
   $('author').textContent=(it.author||'')+(it.source?'  •  '+it.source:'');
   $('likeBadge').className='badge'+(likes[it.id]?' on':'');
   $('saveBadge').className='badge save'+(saved[it.id]?' on':'');
-  $('muteBadge').textContent=vid.muted?'الصوت مكتوم':'الصوت شغال';
+  $('muteBadge').textContent=muted?'الصوت مكتوم — OK أو الأزرق للصوت':'الصوت شغال';
+}
+function stopEngines(){
+  clearTimeout(attemptTimer);
+  try{if(window.webapis&&webapis.avplay){webapis.avplay.stop();webapis.avplay.close()}}catch(e){}
+  try{vid.pause();vid.removeAttribute('src');vid.load()}catch(e){}
+}
+function failAttempt(token,reason){
+  if(token!==attemptToken)return;
+  clearTimeout(attemptTimer);
+  attemptIdx++;
+  if(attemptIdx<attempts.length){toast('محاولة '+(attemptIdx+1)+'/'+attempts.length+'…');attemptPlay();return}
+  toast('الفيديو ده مش شغال، اللي بعده');setTimeout(next,1200);
+}
+function attemptPlay(){
+  var a=attempts[attemptIdx];if(!a)return;
+  var token=attemptToken;
+  stopEngines();paused=false;
+  clearTimeout(attemptTimer);
+  attemptTimer=setTimeout(function(){failAttempt(token,'timeout')},15000);
+  if(a.engine==='AVPlay'){
+    usingAvplay=true;vid.className='hidden';$('avplay').className='';
+    var av=webapis.avplay;
+    try{
+      av.open(a.url);
+      var W=window.innerWidth||1920,H=window.innerHeight||1080;
+      try{av.setDisplayRect(0,0,W,H)}catch(e){}
+      try{if(av.setDisplayMethod)av.setDisplayMethod('PLAYER_DISPLAY_MODE_FULL_SCREEN')}catch(e){}
+      av.setListener({
+        onbufferingcomplete:function(){if(token===attemptToken)clearTimeout(attemptTimer)},
+        oncurrentplaytime:function(ms){if(token!==attemptToken)return;clearTimeout(attemptTimer);
+          try{var d=av.getDuration();if(d>0)$('progress').style.width=Math.min(100,(ms/d)*100)+'%'}catch(e){}},
+        onstreamcompleted:function(){if(token===attemptToken)next()},
+        onerror:function(err){failAttempt(token,'avplay '+(err||''))}
+      });
+      av.prepareAsync(function(){
+        if(token!==attemptToken)return;
+        try{av.setDisplayRect(0,0,window.innerWidth||1920,window.innerHeight||1080)}catch(e){}
+        applyMute();
+        try{av.play()}catch(e){failAttempt(token,'avplay play')}
+      },function(err){failAttempt(token,'prepare '+(err||''))});
+    }catch(e){failAttempt(token,'avplay open')}
+  }else{
+    usingAvplay=false;$('avplay').className='hidden';vid.className='';
+    vid.muted=true; /* muted autoplay always; unmute on OK/blue */
+    vid.src=a.url;vid.load();
+    var p=vid.play();
+    if(p&&p.catch)p.catch(function(){failAttempt(token,'html5 play')});
+  }
+  render();
 }
 function start(i){
   if(!items.length)return;
   idx=((i%items.length)+items.length)%items.length;
-  exitArmed=false;
+  exitArmed=false;attemptToken++;
   var it=current();
   vid.poster=it.poster||'';
-  vid.src=playUrl(it);
-  vid.load();
+  /* Attempt order: AVPlay via proxy -> AVPlay direct -> HTML5 via proxy -> HTML5 direct */
+  attempts=[];
+  if(hasAvplay()){attempts.push({engine:'AVPlay',url:proxied(it.videoUrl)});attempts.push({engine:'AVPlay',url:it.videoUrl})}
+  attempts.push({engine:'HTML5',url:proxied(it.videoUrl)});
+  attempts.push({engine:'HTML5',url:it.videoUrl});
+  attemptIdx=0;
   render();
-  var p=vid.play();
-  if(p&&p.catch)p.catch(function(){vid.muted=true;render();var p2=vid.play();if(p2&&p2.catch)p2.catch(function(){});toast('اضغط OK للتشغيل، والأزرق للصوت')});
-  var next=items[(idx+1)%items.length];
-  if(next&&next!==it){try{$('preload').src=playUrl(next)}catch(e){}}
+  if(muted)toast('الصوت مكتوم — اضغط OK أو الأزرق للصوت');
+  attemptPlay();
 }
 function next(){start(idx+1)}
 function prev(){start(idx-1)}
 function toggleLike(){var it=current();if(!it)return;if(likes[it.id]){delete likes[it.id];toast('اتشال اللايك')}else{likes[it.id]=1;toast('♥ لايك')}saveSet('ookaFeed.likes',likes);render()}
 function toggleSave(){var it=current();if(!it)return;if(saved[it.id]){delete saved[it.id];toast('اتشال من المحفوظة')}else{saved[it.id]=1;toast('اتحفظ')}saveSet('ookaFeed.saved',saved);render()}
-function toggleMute(){vid.muted=!vid.muted;toast(vid.muted?'الصوت مكتوم':'الصوت شغال');render()}
+function setMuted(m){muted=m;applyMute();toast(muted?'الصوت مكتوم':'الصوت شغال');render()}
+function toggleMute(){setMuted(!muted)}
+function togglePause(){
+  if(usingAvplay){
+    try{var st=webapis.avplay.getState();if(st==='PLAYING'){webapis.avplay.pause();paused=true}else{webapis.avplay.play();paused=false}}catch(e){}
+  }else if(vid.paused){var p=vid.play();if(p&&p.catch)p.catch(function(){});paused=false}
+  else{vid.pause();paused=true}
+}
 function openShare(){
   var it=current();if(!it)return;
   var link=it.shareUrl||it.videoUrl;
@@ -137,23 +200,15 @@ function exitApp(){
 function goBack(){
   /* Stepwise: share overlay -> pause + arm exit -> exit app. */
   if(shareOpen()){closeShare();return}
-  if(!exitArmed){exitArmed=true;try{vid.pause()}catch(e){}toast('اضغط رجوع مرة أخرى للخروج');return}
+  if(!exitArmed){exitArmed=true;if(!paused)togglePause();toast('اضغط رجوع مرة أخرى للخروج');return}
   exitApp();
 }
 vid.addEventListener('ended',next);
 vid.addEventListener('timeupdate',function(){
   if(vid.duration>0)$('progress').style.width=Math.min(100,(vid.currentTime/vid.duration)*100)+'%';
 });
-var triedProxy=false;
-vid.addEventListener('error',function(){
-  var it=current();if(!it)return;
-  if(!triedProxy&&vid.src.indexOf(SERVICE)!==0){
-    triedProxy=true;toast('محاولة تانية عبر الخدمة…');
-    vid.src=SERVICE+'/proxy?url='+encodeURIComponent(it.videoUrl);vid.load();
-    var p=vid.play();if(p&&p.catch)p.catch(function(){});
-  }else{toast('الفيديو ده مش شغال، اللي بعده');setTimeout(next,1200)}
-});
-vid.addEventListener('playing',function(){triedProxy=false});
+vid.addEventListener('error',function(){if(!usingAvplay)failAttempt(attemptToken,'html5 error')});
+vid.addEventListener('playing',function(){clearTimeout(attemptTimer);applyMute()});
 function useItems(list,note){
   var playable=[],so=0,i;
   for(i=0;i<list.length;i++){if(list[i]&&list[i].videoUrl)playable.push(list[i]);else so++}
@@ -202,8 +257,8 @@ function handle(code){
   else if(code===406)toggleMute();               /* blue */
   else if(code===13||code===29443||code===415||code===19||code===10252){
     if(shareOpen())closeShare();
-    else if(vid.paused){exitArmed=false;var p=vid.play();if(p&&p.catch)p.catch(function(){vid.muted=false;render()})}
-    else vid.pause();
+    else if(muted){exitArmed=false;setMuted(false);if(paused)togglePause()}
+    else{exitArmed=false;togglePause()}
   }
   else if(code===10009||code===461||code===8||code===27||code===166)goBack();
 }
