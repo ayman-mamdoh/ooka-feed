@@ -8,47 +8,52 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-serif;overflow:hidden}
-#stage{position:absolute;top:0;right:0;bottom:0;left:0;background:#000}
-#vid,#avplay{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:contain;background:#000}
-#topbar{position:absolute;top:0;right:0;left:0;padding:26px 44px;display:flex;flex-direction:row;justify-content:space-between;align-items:center;background:rgba(0,0,0,.45)}
+#stage{position:absolute;top:0;right:0;bottom:0;left:0;background:#000;z-index:0}
+/* v1.3.6: explicit fixed 1920x1080 plane, visible, above stage and
+   below UI. Old %-sized/object-fit-only rule could leave a black
+   plane on Tizen 4 while audio/progress ran. */
+#vid{position:fixed;top:0;left:0;width:1920px;height:1080px;max-width:100%;max-height:100%;object-fit:contain;background:#000;display:block;visibility:visible;opacity:1;z-index:1}
+#avplay{position:fixed;top:0;left:0;width:1920px;height:1080px;max-width:100%;max-height:100%;background:#000;display:none;visibility:hidden;opacity:0;z-index:0}
+#topbar{z-index:10;position:absolute;top:0;right:0;left:0;padding:26px 44px;display:flex;flex-direction:row;justify-content:space-between;align-items:center;background:rgba(0,0,0,.45)}
 #logo{font-size:44px;font-weight:800}
 #logo span{color:#ffd54a}
 #counter{font-size:30px;font-weight:700;color:#e8e8e8}
-#meta{position:absolute;right:0;bottom:0;left:0;padding:90px 44px 34px 44px;background:rgba(0,0,0,.45)}
+#meta{z-index:10;position:absolute;right:0;bottom:0;left:0;padding:90px 44px 34px 44px;background:rgba(0,0,0,.45)}
 #title{font-size:42px;font-weight:800;line-height:1.35;margin-bottom:8px}
 #author{font-size:30px;color:#ffd54a;font-weight:700}
 #badges{margin-top:10px;font-size:26px;font-weight:700}
 .badge{display:inline-block;padding:4px 16px;margin-left:10px;border-radius:20px;background:rgba(255,255,255,.18)}
 .badge.on{background:#e91e63}
 .badge.save.on{background:#f9a825;color:#000}
-#progressWrap{position:absolute;right:0;bottom:0;left:0;height:8px;background:rgba(255,255,255,.25)}
+#progressWrap{z-index:10;position:absolute;right:0;bottom:0;left:0;height:8px;background:rgba(255,255,255,.25)}
 #progress{height:8px;width:0;background:#ffd54a}
-#actions{position:absolute;left:34px;bottom:190px;width:250px;background:rgba(0,0,0,.5);border-radius:22px;padding:20px 22px;font-size:27px;font-weight:700;line-height:1.9}
+#actions{z-index:10;position:absolute;left:34px;bottom:190px;width:250px;background:rgba(0,0,0,.5);border-radius:22px;padding:20px 22px;font-size:27px;font-weight:700;line-height:1.9}
 .dot{display:inline-block;width:24px;height:24px;border-radius:12px;margin-left:10px;vertical-align:middle}
 .red{background:#e53935}.green{background:#43a047}.yellow{background:#fdd835}.blue{background:#1e88e5}
-#toast{position:absolute;top:120px;right:0;left:0;text-align:center;font-size:36px;font-weight:800}
+#toast{position:absolute;z-index:25;top:120px;right:0;left:0;text-align:center;font-size:36px;font-weight:800}
 #toast span{display:inline-block;background:rgba(0,0,0,.72);padding:14px 34px;border-radius:26px}
-#errorBox{position:absolute;top:38%;right:0;left:0;text-align:center;font-size:40px;font-weight:800;line-height:1.6}
+#errorBox{position:absolute;z-index:25;top:38%;right:0;left:0;text-align:center;font-size:40px;font-weight:800;line-height:1.6}
 #errorBox span{display:inline-block;background:rgba(0,0,0,.78);padding:26px 44px;border-radius:28px}
 .hidden{display:none !important}
-#share{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#share{position:absolute;z-index:40;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center}
 #share h2{font-size:48px;margin-bottom:22px}
 #shareQr{background:#fff;padding:18px;border-radius:24px;line-height:0}
 #shareQr img{width:340px;height:340px;display:block}
 #shareUrl{margin-top:22px;font-size:28px;direction:ltr;max-width:1500px;word-break:break-all;text-align:center}
 #shareHint{margin-top:14px;font-size:28px;color:#ffd54a;font-weight:700}
-#loading{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1020;text-align:center;padding:60px}
+#loading{position:absolute;z-index:30;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1020;text-align:center;padding:60px}
 #loading h1{font-size:64px;margin-bottom:20px}
 #loading p{font-size:34px;line-height:1.7;color:#cfd8ff}
-#attemptLog{position:absolute;top:118px;left:34px;max-width:980px;background:rgba(0,0,0,.72);border-radius:18px;padding:16px 22px;font-size:25px;line-height:1.55;direction:ltr;text-align:left;color:#9fd8ff;white-space:pre-wrap;word-break:break-all;z-index:5}
+#attemptLog{position:absolute;top:118px;left:34px;max-width:980px;background:rgba(0,0,0,.72);border-radius:18px;padding:16px 22px;font-size:25px;line-height:1.55;direction:ltr;text-align:left;color:#9fd8ff;white-space:pre-wrap;word-break:break-all;z-index:20}
 #diag{margin-top:34px;font-size:27px;line-height:1.65;color:#9fd8ff;direction:ltr;text-align:left;background:rgba(255,255,255,.08);border-radius:20px;padding:22px 34px;max-width:1500px;white-space:pre-wrap;word-break:break-all}
 </style>
 </head>
 <body>
 <div id="stage">
   <object id="avplay" type="application/avplayer" width="1920" height="1080" class="hidden"></object>
-  <video id="vid" playsinline></video>
-  <video id="preload" class="hidden" preload="auto" muted playsinline></video>
+  <video id="vid" autoplay playsinline preload="auto"></video>
+  <!-- v1.3.6: no second/preload <video>: Tizen has one decoder plane;
+       a hidden preload element can steal it and leave main video black. -->
   <div id="topbar"><div id="logo">Ooka <span>Feed</span></div><div id="counter"></div></div>
   <div id="actions">
     <div><span class="dot red"></span>أحمر: لايك</div>
@@ -77,23 +82,23 @@ html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-ser
   <div id="loading">
     <h1>Ooka Feed</h1>
     <p id="loadingText">جارٍ تحميل الريلز…</p>
-    <div id="diag">Ooka Feed v1.3.5</div>
+    <div id="diag">Ooka Feed v1.3.6</div>
   </div>
 </div>
 <script>
 'use strict';
-/* v1.3.5: NEW port 8110 (fallback 8111). The old service instance
+/* v1.3.6: stream-first + visible-plane fix. Port 8110 (fallback 8111). The old service instance
    kept holding the old port after module updates and served stale
    items with no directUrl (TV photo: direct=none, try 1/1). The app
    never probes the old ports again, so only the new service answers. */
 var SERVICE='http://127.0.0.1:8110';
-var APP_VERSION='1.3.5';
+var APP_VERSION='1.3.6';
 var FALLBACK=[];
 var FALLBACK_URLS=["https://www.instagram.com/reel/DhU5yXNTPhg/","https://facebook.com/reel/2624101188070035/","https://www.tiktok.com/@aminuteofenglish/video/7722758531228683533/","https://facebook.com/reel/1391000719693675/","https://www.instagram.com/reel/DhUaA3CBv3L/","https://www.tiktok.com/@aminuteofenglish/video/7722581464587439374/"];
 var diagLines=[];
 function diag(line){diagLines.push(line);if(diagLines.length>9)diagLines.shift();var el=$('diag');if(el)el.textContent='Ooka Feed v'+APP_VERSION+'\n'+diagLines.join('\n')}
 function $(id){return document.getElementById(id)}
-/* v1.3.5 on-screen attempt log: engine + route + host only (never the
+/* v1.3.6 on-screen attempt log: engine + route + host only (never the
    signed CDN URL), so a TV photo shows exactly which routes fail. */
 var attemptLines=[],attemptLogTimer=null,attemptStartedAt=0;
 function hostOf(u){var m=String(u||'').match(/^https?:\/\/([^\/?#]+)/i);return m?m[1]:'?'}
@@ -103,11 +108,12 @@ function logAttempt(line){
   clearTimeout(attemptLogTimer);
 }
 function hideAttemptLogSoon(){
+  /* v1.3.6: remove diagnostic immediately once playing (was 8s). */
   clearTimeout(attemptLogTimer);
-  attemptLogTimer=setTimeout(function(){var el=$('attemptLog');if(el)el.className='hidden'},8000);
+  var el=$('attemptLog');if(el)el.className='hidden';
 }
-var vid=$('vid'),items=[],allItems=[],categories=[],catIdx=0,idx=0,shareOnly=0,exitArmed=false,toastTimer=null;
-var muted=false,soundUnlocked=false,usingAvplay=false,paused=false,attempts=[],attemptIdx=0,attemptToken=0,attemptTimer=null;
+var vid=$('vid'),avplayEl=$('avplay'),items=[],allItems=[],categories=[],catIdx=0,idx=0,shareOnly=0,exitArmed=false,toastTimer=null;
+var muted=false,userMuted=false,soundUnlocked=false,consecutiveAutoSkips=0,pictureConfirmed=false,usingAvplay=false,paused=false,attempts=[],attemptIdx=0,attemptToken=0,attemptTimer=null;
 /* v1.1.1 anti auto-skip state: advance ONLY on a genuine ended. */
 var errorState=false,playbackStarted=false,endedHandled=false,suppressEventsUntil=0;
 var playStartedAt=0,maxProgressPct=0,lastPositionSec=0,durationSec=0,preloadTimer=null,preloadedId='';
@@ -120,6 +126,21 @@ function proxied(url){if(/^http:\/\/127\.0\.0\.1:\d+\/stream\?/.test(url))return
 /* v1.3.0 social only, enforced in app too. */
 function isSocial(it){return !!(it&&it.social&&/^(facebook|instagram|tiktok|x)$/.test(it.source||'')&&(/^http:\/\/127\.0\.0\.1:\d+\/stream\?id=/.test(it.videoUrl||'')||/^https:\/\//.test(it.directUrl||'')||(it.direct&&/^https:\/\//.test(it.videoUrl||''))))}
 function hasAvplay(){try{return !!(window.webapis&&webapis.avplay&&typeof webapis.avplay.open==='function')}catch(e){return false}}
+function showHtml5Plane(){
+  /* Detach the AVPlay <object> entirely: even display:none, its hardware
+     plane can cover the HTML5 video on Tizen 4 (black picture, audio OK). */
+  try{if(avplayEl&&avplayEl.parentNode)avplayEl.parentNode.removeChild(avplayEl)}catch(e){}
+  try{vid.className='';vid.style.display='block';vid.style.visibility='visible';vid.style.opacity='1';vid.style.zIndex='1';vid.style.width='1920px';vid.style.height='1080px';vid.style.objectFit='contain'}catch(e){}
+  try{$('loading').className='hidden'}catch(e){}
+}
+function showAvplayPlane(){
+  try{vid.className='hidden';vid.style.display='none';vid.style.visibility='hidden'}catch(e){}
+  try{
+    if(avplayEl&&!avplayEl.parentNode)$('stage').insertBefore(avplayEl,vid);
+    if(avplayEl){avplayEl.className='';avplayEl.style.display='block';avplayEl.style.visibility='visible';avplayEl.style.opacity='1';avplayEl.style.zIndex='1';avplayEl.style.width='1920px';avplayEl.style.height='1080px'}
+  }catch(e){}
+  try{$('loading').className='hidden'}catch(e){}
+}
 function applyMute(){
   try{vid.muted=muted;vid.volume=muted?0:1}catch(e){}
   /* Never system-mute the TV: v1.0.1 system-mute at start left sound off
@@ -131,7 +152,7 @@ function applyMute(){
   try{if(window.webapis&&webapis.avplay&&webapis.avplay.setVolume)webapis.avplay.setVolume(muted?0:100)}catch(e){}
 }
 function forceUnmute(){
-  muted=false;soundUnlocked=true;applyMute();
+  muted=false;soundUnlocked=true;applyMute();render();
   /* AVPlay/audiocontrol sometimes ignore volume set before PLAYING state;
      repeat shortly after play starts. */
   setTimeout(applyMute,400);setTimeout(applyMute,1200);
@@ -189,12 +210,24 @@ function failAttempt(token,reason){
   if(cur)logAttempt('  FAIL '+(reason||'?')+' after '+Math.round((Date.now()-attemptStartedAt)/1000)+'s');
   attemptIdx++;
   if(attemptIdx<attempts.length){toast('محاولة '+(attemptIdx+1)+'/'+attempts.length+'…');attemptPlay();return}
-  stopEngines();showError(); /* wait for CH — never auto-skip to next */
+  stopEngines();
+  var failed=current();
+  if(failed&&failed.source==='instagram'&&consecutiveAutoSkips<items.length){
+    /* v1.3.6: Instagram routes fail wholesale on this TV; skip it
+       automatically instead of parking on the error box. Capped so an
+       all-Instagram category cannot loop forever. */
+    consecutiveAutoSkips++;
+    toast('إنستجرام مش شغال — اللي بعده');
+    var skipToken=attemptToken;
+    setTimeout(function(){if(skipToken===attemptToken)start(idx+1,true)},600);
+    return;
+  }
+  showError();
 }
 function attemptPlay(){
   var a=attempts[attemptIdx];if(!a)return;
   var token=attemptToken;
-  attemptStartedAt=Date.now();
+  attemptStartedAt=Date.now();pictureConfirmed=false;
   logAttempt('try '+(attemptIdx+1)+'/'+attempts.length+' '+a.engine+' '+(a.route||'')+' '+hostOf(a.url));
   stopEngines();paused=false;
   playbackStarted=false;playStartedAt=0;maxProgressPct=0;lastPositionSec=0;
@@ -203,7 +236,7 @@ function attemptPlay(){
   attemptTimer=setTimeout(function(){failAttempt(token,'timeout')},a.timeout||30000);
   if(a.engine==='AVPlay'){
     if(!hasAvplay()){failAttempt(token,'avplay unavailable');return}
-    usingAvplay=true;vid.className='hidden';$('avplay').className='';
+    usingAvplay=true;showAvplayPlane();
     var av=webapis.avplay;
     try{
       av.open(a.url);
@@ -213,7 +246,7 @@ function attemptPlay(){
       av.setListener({
         onbufferingstart:function(){if(token===attemptToken&&!playbackStarted){clearTimeout(attemptTimer);attemptTimer=setTimeout(function(){failAttempt(token,'buffering timeout')},30000)}},
         onbufferingprogress:function(){if(token===attemptToken&&!playbackStarted){clearTimeout(attemptTimer);attemptTimer=setTimeout(function(){failAttempt(token,'buffering timeout')},30000)}},
-        onbufferingcomplete:function(){if(token===attemptToken){clearTimeout(attemptTimer);if(!playbackStarted)logAttempt('  OK AVPlay playing');hideAttemptLogSoon();playbackStarted=true;if(!playStartedAt)playStartedAt=Date.now();preloadNext()}},
+        onbufferingcomplete:function(){if(token===attemptToken){clearTimeout(attemptTimer);consecutiveAutoSkips=0;hideAttemptLogSoon();playbackStarted=true;if(!playStartedAt)playStartedAt=Date.now();preloadNext()}},
         oncurrentplaytime:function(ms){if(token!==attemptToken)return;clearTimeout(attemptTimer);
           if(!playStartedAt)playStartedAt=Date.now();
           try{noteProgress(ms/1000,(av.getDuration()||0)/1000)}catch(e){noteProgress(ms/1000,0)}},
@@ -223,21 +256,20 @@ function attemptPlay(){
       av.prepareAsync(function(){
         if(token!==attemptToken)return;
         try{av.setDisplayRect(0,0,window.innerWidth||1920,window.innerHeight||1080)}catch(e){}
-        if(!muted)forceUnmute();else applyMute();
+        if(!userMuted)forceUnmute();else applyMute();
         try{av.play()}catch(e){failAttempt(token,'avplay play')}
-        if(!muted){setTimeout(applyMute,400);setTimeout(applyMute,1200)}
+        if(!userMuted){setTimeout(applyMute,400);setTimeout(applyMute,1200)}
       },function(err){failAttempt(token,'prepare '+((err&&err.message)||err||''))});
     }catch(e){failAttempt(token,'avplay open')}
   }else{
-    usingAvplay=false;$('avplay').className='hidden';vid.className='';
-    vid.muted=muted;vid.volume=muted?0:1; /* start UNMUTED (v1.0.2) */
+    usingAvplay=false;showHtml5Plane();
+    muted=userMuted;vid.muted=muted;vid.volume=muted?0:1; /* start UNMUTED unless user muted */
     vid.src=a.url;vid.load();
     var p=vid.play();
     if(p&&p.catch)p.catch(function(){
       if(token!==attemptToken)return;
-      if(!muted){ /* unmuted autoplay blocked: play muted, OK unmutes */
+      if(!userMuted){ /* unmuted autoplay blocked: start muted, unmute on playing */
         muted=true;soundUnlocked=false;vid.muted=true;render();
-        toast('اضغط OK للصوت');
         var p2=vid.play();
         if(p2&&p2.catch)p2.catch(function(){failAttempt(token,'html5 play')});
       }else failAttempt(token,'html5 play');
@@ -245,7 +277,8 @@ function attemptPlay(){
   }
   render();
 }
-function start(i){
+function start(i,keepAutoSkipCount){
+  if(!keepAutoSkipCount)consecutiveAutoSkips=0;
   if(!items.length)return;
   idx=((i%items.length)+items.length)%items.length;
   exitArmed=false;attemptToken++;
@@ -254,63 +287,53 @@ function start(i){
   durationSec=(current()&&current().duration)?current().duration:0;
   $('progress').style.width='0';
   var it=current();
-  vid.poster=it.poster||'';
+  try{vid.removeAttribute('poster')}catch(e){} /* poster can cover/black the plane */
   /* Attempt order v1.1.2: AVPlay proxy -> AVPlay direct -> HTML5 proxy ->
      HTML5 direct. AVPlay (hardware decode) first: HTML5-first stalled on
      large social files on Tizen 4; proxy first so the service
      handles Range/redirects. Longer timeouts (30s AVPlay / 25s HTML5):
      15s was too short for these files on a slow first fetch. */
   attempts=[];
-  /* v1.3.5: ALWAYS queue every engine x route (HTML5 direct, AVPlay
-     direct, HTML5 stream, AVPlay stream). Earlier versions gated
-     AVPlay attempts on hasAvplay() and collapsed to try 1/1 on the TV;
-     now an absent AVPlay logs 'avplay unavailable' and falls through
-     to the next attempt instead of silently dropping routes. Direct
-     CDN first (loopback /stream failed on TV), stream last (TikTok
-     needs its anonymous-cookie CDN). Shorter timeouts on direct. */
+  /* v1.3.6: STREAM FIRST, direct only as fallback. Direct attempts
+     (8-20s timeouts, TikTok 403) burned the autoplay window and left
+     playback muted/black; the loopback stream is the route that
+     actually reached playing on the TV. */
   var direct=it.directUrl||(it.direct?it.videoUrl:'');
   var stream=/^http:\/\/127\.0\.0\.1:\d+\/stream\?/.test(it.videoUrl||'')?it.videoUrl:'';
+  if(stream){
+    attempts.push({engine:'HTML5',route:'stream',url:stream,timeout:20000});
+    attempts.push({engine:'AVPlay',route:'stream',url:stream,timeout:20000});
+  }
   if(direct){
-    var directTimeout=(it.source==='tiktok')?8000:20000; /* TikTok direct usually 403s without cookie: fail fast to stream */
+    var directTimeout=(it.source==='tiktok')?5000:12000;
     attempts.push({engine:'HTML5',route:'direct',url:direct,timeout:directTimeout});
     attempts.push({engine:'AVPlay',route:'direct',url:direct,timeout:directTimeout});
   }
-  if(stream){
-    attempts.push({engine:'HTML5',route:'stream',url:stream,timeout:25000});
-    attempts.push({engine:'AVPlay',route:'stream',url:stream,timeout:30000});
-  }
   if(!attempts.length){
-    attempts.push({engine:'HTML5',route:'direct',url:it.videoUrl,timeout:25000});
-    attempts.push({engine:'AVPlay',route:'direct',url:it.videoUrl,timeout:25000});
+    attempts.push({engine:'HTML5',route:'direct',url:it.videoUrl,timeout:20000});
+    attempts.push({engine:'AVPlay',route:'direct',url:it.videoUrl,timeout:20000});
   }
   attemptLines=[];logAttempt('v'+APP_VERSION+' '+(it.source||'')+' '+(idx+1)+'/'+items.length+' direct='+(direct?hostOf(direct):'none')+' stream='+(stream?'yes':'no')+' avplay='+(hasAvplay()?'yes':'no')+' svc='+hostOf(SERVICE));
   attemptIdx=0;
   render();
-  if(muted)toast('الصوت مكتوم — اضغط OK أو الأزرق للصوت');
+  if(userMuted)toast('الصوت مكتوم — اضغط OK أو الأزرق للصوت');
   attemptPlay();
 }
 function preloadNext(){
-  /* Warm the next clip (proxied URL, same route AVPlay will use) a few
-     seconds after the current one is actually playing, so preloading does
-     not starve the current stream. Hidden muted element, never played. */
+  /* v1.3.6: poster image only. Never preload with a second <video>
+     element (single decoder plane on Tizen -> black main picture). */
   if(items.length<2)return;
-  var token=attemptToken;
-  clearTimeout(preloadTimer);
-  preloadTimer=setTimeout(function(){
-    if(token!==attemptToken||errorState)return;
-    var nxt=items[(idx+1)%items.length];
-    if(!nxt||preloadedId===nxt.id)return;
-    preloadedId=nxt.id;
-    try{var pre=$('preload');pre.muted=true;pre.preload='auto';pre.src=nxt.directUrl||nxt.videoUrl;pre.load()}catch(e){}
-    try{if(nxt.poster){var im=new Image();im.src=nxt.poster}}catch(e){}
-  },4000);
+  var nxt=items[(idx+1)%items.length];
+  if(!nxt||preloadedId===nxt.id)return;
+  preloadedId=nxt.id;
+  try{if(nxt.poster){var im=new Image();im.src=nxt.poster}}catch(e){}
 }
 function next(){start(idx+1)}
 function prev(){start(idx-1)}
 function toggleLike(){var it=current();if(!it)return;if(likes[it.id]){delete likes[it.id];toast('اتشال اللايك')}else{likes[it.id]=1;toast('♥ لايك')}saveSet('ookaFeed.likes',likes);render()}
 function toggleSave(){var it=current();if(!it)return;if(saved[it.id]){delete saved[it.id];toast('اتشال من المحفوظة')}else{saved[it.id]=1;toast('اتحفظ')}saveSet('ookaFeed.saved',saved);render()}
-function setMuted(m){if(m){muted=true;applyMute()}else forceUnmute();toast(muted?'الصوت مكتوم':'الصوت شغال');render()}
-function toggleMute(){setMuted(!muted)}
+function setMuted(m){userMuted=!!m;if(m){muted=true;applyMute()}else forceUnmute();toast(muted?'الصوت مكتوم':'الصوت شغال');render()}
+function toggleMute(){setMuted(!userMuted)}
 function togglePause(){
   if(usingAvplay){
     try{var st=webapis.avplay.getState();if(st==='PLAYING'){webapis.avplay.pause();paused=true}else{webapis.avplay.play();paused=false}}catch(e){}
@@ -348,7 +371,25 @@ vid.addEventListener('error',function(){
   if(usingAvplay||errorState||Date.now()<suppressEventsUntil)return;
   failAttempt(attemptToken,'html5 error code='+((vid.error&&vid.error.code)||'?')); 
 });
-vid.addEventListener('playing',function(){clearTimeout(attemptTimer);if(!playbackStarted)logAttempt('  OK HTML5 playing');hideAttemptLogSoon();playbackStarted=true;if(!playStartedAt)playStartedAt=Date.now();applyMute();preloadNext()});
+vid.addEventListener('playing',function(){
+  if(usingAvplay||pictureConfirmed)return;
+  var token=attemptToken;
+  showHtml5Plane();
+  /* Black-picture guard: 'playing' with no video dimensions is audio-only
+     on this TV; fail over to the next route instead of accepting it. */
+  setTimeout(function(){
+    if(token!==attemptToken||usingAvplay||errorState)return;
+    if(!vid.videoWidth||!vid.videoHeight){failAttempt(token,'black/no video track');return}
+    clearTimeout(attemptTimer);consecutiveAutoSkips=0;pictureConfirmed=true;
+    hideAttemptLogSoon(); /* diagnostic gone once picture is real */
+    playbackStarted=true;if(!playStartedAt)playStartedAt=Date.now();
+    if(!userMuted)forceUnmute();else applyMute();
+    preloadNext();
+  },1200);
+});
+vid.addEventListener('loadedmetadata',function(){
+  if(vid.videoWidth&&vid.videoHeight)logAttempt('  meta '+vid.videoWidth+'x'+vid.videoHeight);
+});
 function applyCategory(){
   var cat=categories[catIdx]||{id:'all',nameAr:'الكل'};
   items=(cat.id==='all')?allItems:allItems.filter(function(x){return x.category===cat.id});
