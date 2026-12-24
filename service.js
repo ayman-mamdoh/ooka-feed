@@ -35,7 +35,7 @@ var FEED_JSON_URL = process.env.OOKA_FEED_URL ||
   'https://cdn.jsdelivr.net/gh/ayman-mamdoh/ooka-feed@main/feed.json';
 var CACHE_MS = 10 * 60 * 1000;
 var MAX_REDIRECTS = 5;
-var MAX_JSON_BYTES = 2 * 1024 * 1024;
+var MAX_JSON_BYTES = 9 * 1024 * 1024; /* Coverr vertical page is ~6.4MB HTML */
 
 var SAMPLE_ITEMS = [
   {"id": "sample-audio-5s", "title": "عينة بصوت 1 (5 ثواني)", "author": "samplelib", "source": "sample", "videoUrl": "https://download.samplelib.com/mp4/sample-5s.mp4", "shareUrl": "https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts"},
@@ -77,7 +77,7 @@ function fetchText(target, redirectsLeft, cb) {
     hostname: parsed.hostname,
     port: parsed.port || (parsed.protocol === 'https:' ? 443 : 80),
     path: parsed.path || '/',
-    headers: { 'User-Agent': 'OokaFeed/1.0 (Tizen TV)', 'Accept': 'application/json, application/rss+xml, text/xml, */*' }
+    headers: { 'User-Agent': 'OokaFeed/1.1 (Tizen TV)', 'Accept': 'application/json, application/rss+xml, text/xml, */*' }
   }, function (up) {
     var status = up.statusCode || 0;
     if (status >= 300 && status < 400 && up.headers.location && redirectsLeft > 0) {
@@ -116,6 +116,11 @@ function cleanItem(raw, sourceName) {
     videoUrl: videoUrl,
     shareUrl: shareUrl || videoUrl,
     poster: (typeof raw.poster === 'string' && /^https?:\/\//i.test(raw.poster)) ? raw.poster : '',
+    category: String(raw.category || 'general'),
+    categoryAr: String(raw.categoryAr || raw.category || 'عام'),
+    width: parseInt(raw.width, 10) || 0,
+    height: parseInt(raw.height, 10) || 0,
+    duration: parseInt(raw.duration, 10) || 0,
     playable: !!videoUrl
   };
 }
@@ -151,11 +156,47 @@ function parseYouTubeRss(xml) {
   return items;
 }
 
+
+/* Live public-reels refresh, no API key: Coverr + Mixkit vertical pages.
+ * Pexels/Pixabay APIs need a key and their pages are bot-walled (tested
+ * 2026-12-24: 403), Coverr/Mixkit pages fetch fine. Parsed items merge with
+ * feed.json; on any failure the curated feed.json items still play. */
+function parseCoverrVertical(htmlText) {
+  var items = [], re = /alt="([^"]+)" src="https:\/\/cdn\.coverr\.co\/videos\/(coverr-[^"/]+)\/thumbnail/g, m;
+  while ((m = re.exec(htmlText))) {
+    items.push({ id: 'coverr-' + m[2], title: decodeEntities(m[1]), author: 'Coverr', source: 'coverr',
+      category: 'general', categoryAr: 'عام',
+      videoUrl: 'https://cdn.coverr.co/videos/' + m[2] + '/360p.mp4',
+      shareUrl: 'https://coverr.co/stock-video-footage/vertical',
+      poster: 'https://cdn.coverr.co/videos/' + m[2] + '/thumbnail?width=480', width: 640, height: 1136 });
+  }
+  return items;
+}
+function parseMixkitVertical(htmlText) {
+  var items = [], re = /<img src="https:\/\/assets\.mixkit\.co\/videos\/(\d+)\/\1-thumb-360-0\.jpg"[^>]*alt="([^"]*)" width="(\d+)" height="(\d+)"/g, m;
+  while ((m = re.exec(htmlText))) {
+    if (parseInt(m[4], 10) <= parseInt(m[3], 10)) continue; /* vertical only */
+    items.push({ id: 'mixkit-' + m[1], title: decodeEntities(m[2]), author: 'Mixkit', source: 'mixkit',
+      category: 'general', categoryAr: 'عام',
+      videoUrl: 'https://assets.mixkit.co/videos/' + m[1] + '/' + m[1] + '-720.mp4',
+      shareUrl: 'https://mixkit.co/free-stock-video/vertical/',
+      poster: 'https://assets.mixkit.co/videos/' + m[1] + '/' + m[1] + '-thumb-360-0.jpg', width: 720, height: 1280 });
+  }
+  return items;
+}
+var CATEGORIES = [
+  { id: 'all', nameAr: 'الكل' }, { id: 'nature', nameAr: 'طبيعة' },
+  { id: 'sea', nameAr: 'بحر وشاطئ' }, { id: 'city', nameAr: 'مدينة' },
+  { id: 'people', nameAr: 'ناس' }, { id: 'food', nameAr: 'أكل وشرب' },
+  { id: 'animals', nameAr: 'حيوانات' }, { id: 'travel', nameAr: 'سفر' },
+  { id: 'general', nameAr: 'عام' }
+];
+
 var cache = { at: 0, payload: null };
 
 function buildFeed(force, cb) {
   if (!force && cache.payload && (Date.now() - cache.at) < CACHE_MS) return cb(null, cache.payload);
-  var status = { feedJson: 'pending', youtubeRss: 'not-configured', extraFeeds: 0, fallbackSamples: false };
+  var status = { feedJson: 'pending', youtubeRss: 'not-configured', extraFeeds: 0, fallbackSamples: false, coverrLive: 'pending', mixkitLive: 'pending' };
   var collected = [];
 
   function finish() {
@@ -171,7 +212,11 @@ function buildFeed(force, cb) {
       status.fallbackSamples = true;
       for (var j = 0; j < SAMPLE_ITEMS.length; j++) items.push(cleanItem(SAMPLE_ITEMS[j], 'sample'));
     }
-    var payload = { app: 'Ooka Feed', version: '1.0.2', generatedAt: new Date().toISOString(), sources: status, items: items };
+    var cats = CATEGORIES.map(function (c) {
+      var n = 0; for (var q = 0; q < items.length; q++) if (c.id === 'all' || items[q].category === c.id) n++;
+      return { id: c.id, nameAr: c.nameAr, count: n };
+    });
+    var payload = { app: 'Ooka Feed', version: '1.1.0', generatedAt: new Date().toISOString(), sources: status, categories: cats, items: items };
     cache = { at: Date.now(), payload: payload };
     cb(null, payload);
   }
@@ -229,6 +274,29 @@ function buildFeed(force, cb) {
         });
       })(extras[m]);
     }
+
+    /* Live refresh jobs (also run on normal load; ?refresh=1 bypasses cache).
+     * Curated feed.json items come first, so their categories win on dedupe. */
+    var coverrUrl = sources.coverrVerticalUrl || 'https://coverr.co/stock-video-footage/vertical';
+    var mixkitUrl = sources.mixkitVerticalUrl || 'https://mixkit.co/free-stock-video/vertical/';
+    jobs.push(function (next) {
+      fetchText(coverrUrl, MAX_REDIRECTS, function (e5, htmlText) {
+        if (e5) { status.coverrLive = 'error: ' + e5.message; return next(); }
+        var list = parseCoverrVertical(htmlText);
+        status.coverrLive = 'ok (' + list.length + ')';
+        for (var q = 0; q < list.length; q++) { var x = cleanItem(list[q], 'coverr'); if (x) collected.push(x); }
+        next();
+      });
+    });
+    jobs.push(function (next) {
+      fetchText(mixkitUrl, MAX_REDIRECTS, function (e6, htmlText) {
+        if (e6) { status.mixkitLive = 'error: ' + e6.message; return next(); }
+        var list = parseMixkitVertical(htmlText);
+        status.mixkitLive = 'ok (' + list.length + ')';
+        for (var q = 0; q < list.length; q++) { var x = cleanItem(list[q], 'mixkit'); if (x) collected.push(x); }
+        next();
+      });
+    });
     (function run(idx) {
       if (idx >= jobs.length) return finish();
       jobs[idx](function () { run(idx + 1); });
@@ -244,7 +312,7 @@ function proxyRequest(req, res, target, redirectsLeft) {
   if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) {
     return sendJson(res, 400, { error: 'bad url' });
   }
-  var headers = { 'User-Agent': 'OokaFeed/1.0 (Tizen TV)', 'Accept': '*/*' };
+  var headers = { 'User-Agent': 'OokaFeed/1.1 (Tizen TV)', 'Accept': '*/*' };
   if (req.headers.range) headers.Range = req.headers.range;
   var lib = parsed.protocol === 'https:' ? https : http;
   var upReq = lib.request({
@@ -279,7 +347,7 @@ var server = http.createServer(function (req, res) {
   var parsed = url.parse(req.url || '/', true);
   var path = parsed.pathname || '/';
   if (req.method === 'OPTIONS') { res.writeHead(204, corsHeaders({})); return res.end(); }
-  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.0.2' });
+  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.1.0' });
   if (path === '/feed') {
     return buildFeed(parsed.query.refresh === '1', function (err, payload) {
       if (err) return sendJson(res, 502, { error: err.message });
