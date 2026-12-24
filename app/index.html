@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920,height=1080">
+<title>Ooka Feed</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:#000;color:#fff;font-family:sans-serif;overflow:hidden}
+#stage{position:absolute;top:0;right:0;bottom:0;left:0;background:#000}
+#vid{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:contain;background:#000}
+#topbar{position:absolute;top:0;right:0;left:0;padding:26px 44px;display:flex;flex-direction:row;justify-content:space-between;align-items:center;background:rgba(0,0,0,.45)}
+#logo{font-size:44px;font-weight:800}
+#logo span{color:#ffd54a}
+#counter{font-size:30px;font-weight:700;color:#e8e8e8}
+#meta{position:absolute;right:0;bottom:0;left:0;padding:90px 44px 34px 44px;background:rgba(0,0,0,.45)}
+#title{font-size:42px;font-weight:800;line-height:1.35;margin-bottom:8px}
+#author{font-size:30px;color:#ffd54a;font-weight:700}
+#badges{margin-top:10px;font-size:26px;font-weight:700}
+.badge{display:inline-block;padding:4px 16px;margin-left:10px;border-radius:20px;background:rgba(255,255,255,.18)}
+.badge.on{background:#e91e63}
+.badge.save.on{background:#f9a825;color:#000}
+#progressWrap{position:absolute;right:0;bottom:0;left:0;height:8px;background:rgba(255,255,255,.25)}
+#progress{height:8px;width:0;background:#ffd54a}
+#actions{position:absolute;left:34px;bottom:190px;width:250px;background:rgba(0,0,0,.5);border-radius:22px;padding:20px 22px;font-size:27px;font-weight:700;line-height:1.9}
+.dot{display:inline-block;width:24px;height:24px;border-radius:12px;margin-left:10px;vertical-align:middle}
+.red{background:#e53935}.green{background:#43a047}.yellow{background:#fdd835}.blue{background:#1e88e5}
+#toast{position:absolute;top:120px;right:0;left:0;text-align:center;font-size:36px;font-weight:800}
+#toast span{display:inline-block;background:rgba(0,0,0,.72);padding:14px 34px;border-radius:26px}
+.hidden{display:none !important}
+#share{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#share h2{font-size:48px;margin-bottom:22px}
+#shareQr{background:#fff;padding:18px;border-radius:24px;line-height:0}
+#shareQr img{width:340px;height:340px;display:block}
+#shareUrl{margin-top:22px;font-size:28px;direction:ltr;max-width:1500px;word-break:break-all;text-align:center}
+#shareHint{margin-top:14px;font-size:28px;color:#ffd54a;font-weight:700}
+#loading{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1020;text-align:center;padding:60px}
+#loading h1{font-size:64px;margin-bottom:20px}
+#loading p{font-size:34px;line-height:1.7;color:#cfd8ff}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="vid" playsinline></video>
+  <video id="preload" class="hidden" preload="metadata" muted></video>
+  <div id="topbar"><div id="logo">Ooka <span>Feed</span></div><div id="counter"></div></div>
+  <div id="actions">
+    <div><span class="dot red"></span>أحمر: لايك</div>
+    <div><span class="dot green"></span>أخضر: شير QR</div>
+    <div><span class="dot yellow"></span>أصفر: حفظ</div>
+    <div><span class="dot blue"></span>أزرق: كتم</div>
+    <div>CH+/CH- : التالي/السابق</div>
+  </div>
+  <div id="meta">
+    <div id="title"></div>
+    <div id="author"></div>
+    <div id="badges"><span id="likeBadge" class="badge">♥ لايك</span><span id="saveBadge" class="badge save">حفظ</span><span id="muteBadge" class="badge">الصوت شغال</span></div>
+  </div>
+  <div id="progressWrap"><div id="progress"></div></div>
+  <div id="toast" class="hidden"><span id="toastText"></span></div>
+  <div id="share" class="hidden">
+    <h2>امسح بالموبايل للمشاركة</h2>
+    <div id="shareQr"><img id="shareImg" alt="QR"></div>
+    <div id="shareUrl"></div>
+    <div id="shareHint">رجوع للإغلاق</div>
+  </div>
+  <div id="loading">
+    <h1>Ooka Feed</h1>
+    <p id="loadingText">جارٍ تحميل الفيديوهات…</p>
+  </div>
+</div>
+<script>
+'use strict';
+var SERVICE='http://127.0.0.1:8100';
+var FALLBACK=[
+ {id:'sample-big-buck-bunny',title:'Big Buck Bunny (sample)',author:'Blender Foundation',source:'sample',videoUrl:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',shareUrl:'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts',playable:true},
+ {id:'sample-for-bigger-blazes',title:'For Bigger Blazes (sample)',author:'Google Chromecast',source:'sample',videoUrl:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',shareUrl:'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts',playable:true},
+ {id:'sample-sintel',title:'Sintel (sample)',author:'Blender Foundation',source:'sample',videoUrl:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',shareUrl:'https://www.youtube.com/@AMinuteOfEnglishWithMrAyman/shorts',playable:true}
+];
+function $(id){return document.getElementById(id)}
+var vid=$('vid'),items=[],idx=0,shareOnly=0,exitArmed=false,toastTimer=null;
+function loadSet(key){try{return JSON.parse(localStorage.getItem(key)||'{}')}catch(e){return{}}}
+function saveSet(key,obj){try{localStorage.setItem(key,JSON.stringify(obj))}catch(e){}}
+var likes=loadSet('ookaFeed.likes'),saved=loadSet('ookaFeed.saved');
+function toast(msg){$('toastText').textContent=msg;$('toast').className='';clearTimeout(toastTimer);toastTimer=setTimeout(function(){$('toast').className='hidden'},2400)}
+function current(){return items[idx]||null}
+function playUrl(item){
+  /* http mp4 would be mixed-content on the https module page: go via service.
+     https mp4 plays direct (service proxy only as error fallback). */
+  if(/^http:\/\//i.test(item.videoUrl))return SERVICE+'/proxy?url='+encodeURIComponent(item.videoUrl);
+  return item.videoUrl;
+}
+function render(){
+  var it=current();if(!it)return;
+  $('counter').textContent=(idx+1)+' / '+items.length+(shareOnly?'  •  +'+shareOnly+' للمشاركة فقط':'');
+  $('title').textContent=it.title||'';
+  $('author').textContent=(it.author||'')+(it.source?'  •  '+it.source:'');
+  $('likeBadge').className='badge'+(likes[it.id]?' on':'');
+  $('saveBadge').className='badge save'+(saved[it.id]?' on':'');
+  $('muteBadge').textContent=vid.muted?'الصوت مكتوم':'الصوت شغال';
+}
+function start(i){
+  if(!items.length)return;
+  idx=((i%items.length)+items.length)%items.length;
+  exitArmed=false;
+  var it=current();
+  vid.poster=it.poster||'';
+  vid.src=playUrl(it);
+  vid.load();
+  render();
+  var p=vid.play();
+  if(p&&p.catch)p.catch(function(){vid.muted=true;render();var p2=vid.play();if(p2&&p2.catch)p2.catch(function(){});toast('اضغط OK للتشغيل، والأزرق للصوت')});
+  var next=items[(idx+1)%items.length];
+  if(next&&next!==it){try{$('preload').src=playUrl(next)}catch(e){}}
+}
+function next(){start(idx+1)}
+function prev(){start(idx-1)}
+function toggleLike(){var it=current();if(!it)return;if(likes[it.id]){delete likes[it.id];toast('اتشال اللايك')}else{likes[it.id]=1;toast('♥ لايك')}saveSet('ookaFeed.likes',likes);render()}
+function toggleSave(){var it=current();if(!it)return;if(saved[it.id]){delete saved[it.id];toast('اتشال من المحفوظة')}else{saved[it.id]=1;toast('اتحفظ')}saveSet('ookaFeed.saved',saved);render()}
+function toggleMute(){vid.muted=!vid.muted;toast(vid.muted?'الصوت مكتوم':'الصوت شغال');render()}
+function openShare(){
+  var it=current();if(!it)return;
+  var link=it.shareUrl||it.videoUrl;
+  $('shareUrl').textContent=link;
+  /* Dynamic QR for an arbitrary link: QR image service, URL text is fallback. */
+  $('shareImg').src='https://api.qrserver.com/v1/create-qr-code/?size=340x340&margin=0&data='+encodeURIComponent(link);
+  $('share').className='';
+}
+function closeShare(){$('share').className='hidden'}
+function shareOpen(){return $('share').className.indexOf('hidden')===-1}
+function exitApp(){
+  var done=false;
+  try{if(window.tizen&&tizen.application){tizen.application.getCurrentApplication().exit();done=true}}catch(e){}
+  if(!done){try{history.back()}catch(e){}}
+  setTimeout(function(){try{history.back()}catch(e){}},300);
+}
+function goBack(){
+  /* Stepwise: share overlay -> pause + arm exit -> exit app. */
+  if(shareOpen()){closeShare();return}
+  if(!exitArmed){exitArmed=true;try{vid.pause()}catch(e){}toast('اضغط رجوع مرة أخرى للخروج');return}
+  exitApp();
+}
+vid.addEventListener('ended',next);
+vid.addEventListener('timeupdate',function(){
+  if(vid.duration>0)$('progress').style.width=Math.min(100,(vid.currentTime/vid.duration)*100)+'%';
+});
+var triedProxy=false;
+vid.addEventListener('error',function(){
+  var it=current();if(!it)return;
+  if(!triedProxy&&vid.src.indexOf(SERVICE)!==0){
+    triedProxy=true;toast('محاولة تانية عبر الخدمة…');
+    vid.src=SERVICE+'/proxy?url='+encodeURIComponent(it.videoUrl);vid.load();
+    var p=vid.play();if(p&&p.catch)p.catch(function(){});
+  }else{toast('الفيديو ده مش شغال، اللي بعده');setTimeout(next,1200)}
+});
+vid.addEventListener('playing',function(){triedProxy=false});
+function useItems(list,note){
+  var playable=[],so=0,i;
+  for(i=0;i<list.length;i++){if(list[i]&&list[i].videoUrl)playable.push(list[i]);else so++}
+  shareOnly=so;
+  items=playable.length?playable:FALLBACK;
+  $('loading').className='hidden';
+  if(note)toast(note);
+  start(0);
+}
+function loadFeed(){
+  var done=false;
+  var timer=setTimeout(function(){if(!done){done=true;useItems(FALLBACK,'الخدمة مش شغالة — عينات مدمجة')}},6000);
+  try{
+    fetch(SERVICE+'/feed').then(function(r){return r.json()}).then(function(doc){
+      if(done)return;done=true;clearTimeout(timer);
+      useItems((doc&&doc.items)||[],'');
+    }).catch(function(){
+      if(done)return;done=true;clearTimeout(timer);
+      useItems(FALLBACK,'الخدمة مش شغالة — عينات مدمجة');
+    });
+  }catch(e){clearTimeout(timer);useItems(FALLBACK,'عينات مدمجة')}
+}
+/* Remote keys. Double-press guard: a key must be released (keyup) before the
+   same key is accepted again (2s safety if keyup is lost), plus 350ms
+   same-key guard. The TV was delivering one press twice in Ooka Reels. */
+var pressedCode=0,pressedAt=0,lastCode=0,lastAt=0;
+function normalize(e){
+  var code=e.keyCode||e.which||0;
+  if(!code&&e.key){
+    if(e.key==='ArrowUp')code=38;else if(e.key==='ArrowDown')code=40;
+    else if(e.key==='ArrowLeft')code=37;else if(e.key==='ArrowRight')code=39;
+    else if(e.key==='Enter')code=13;
+    else if(e.key==='ChannelUp')code=427;else if(e.key==='ChannelDown')code=428;
+    else if(e.key==='ColorF0Red')code=403;else if(e.key==='ColorF1Green')code=404;
+    else if(e.key==='ColorF2Yellow')code=405;else if(e.key==='ColorF3Blue')code=406;
+    else if(e.key==='BrowserBack'||e.key==='GoBack'||e.key==='Escape'||e.key==='XF86Back')code=10009;
+  }
+  return code;
+}
+function handle(code){
+  if(code===427||code===40)next();               /* CH+ / Down */
+  else if(code===428||code===38)prev();          /* CH- / Up */
+  else if(code===403)toggleLike();               /* red */
+  else if(code===404){shareOpen()?closeShare():openShare()} /* green */
+  else if(code===405)toggleSave();               /* yellow */
+  else if(code===406)toggleMute();               /* blue */
+  else if(code===13||code===29443||code===415||code===19||code===10252){
+    if(shareOpen())closeShare();
+    else if(vid.paused){exitArmed=false;var p=vid.play();if(p&&p.catch)p.catch(function(){vid.muted=false;render()})}
+    else vid.pause();
+  }
+  else if(code===10009||code===461||code===8||code===27||code===166)goBack();
+}
+document.addEventListener('keydown',function(e){
+  var code=normalize(e);if(!code)return;
+  var now=Date.now();
+  if(e.repeat)return;
+  if(code===pressedCode&&now-pressedAt<2000)return;   /* still held / duplicate */
+  if(code===lastCode&&now-lastAt<350)return;
+  pressedCode=code;pressedAt=now;lastCode=code;lastAt=now;
+  if([37,38,39,40,13,403,404,405,406,427,428,10009,461,166].indexOf(code)!==-1){
+    e.preventDefault();e.stopPropagation();
+  }
+  handle(code);
+},true);
+document.addEventListener('keyup',function(e){
+  var code=normalize(e);
+  if(code&&code===pressedCode)pressedCode=0;
+  if([37,38,39,40,13,403,404,405,406,427,428,10009,461,166].indexOf(code)!==-1){
+    e.preventDefault();e.stopPropagation();
+  }
+},true);
+function registerKeys(){
+  try{
+    if(window.tizen&&tizen.tvinputdevice){
+      ['ChannelUp','ChannelDown','ColorF0Red','ColorF1Green','ColorF2Yellow','ColorF3Blue',
+       'MediaPlay','MediaPause','MediaPlayPause','MediaStop'].forEach(function(k){
+        try{tizen.tvinputdevice.registerKey(k)}catch(e){}
+      });
+    }
+  }catch(e){}
+}
+registerKeys();
+loadFeed();
+</script>
+</body>
+</html>
