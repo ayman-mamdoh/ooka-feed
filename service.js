@@ -7,10 +7,10 @@
  * fetches a configurable list of DIRECT video URLs and hands them to the
  * app, which plays the mp4 itself. No site, no login, no old-browser page.
  *
- *   GET http://127.0.0.1:8130/health
- *   GET http://127.0.0.1:8130/feed            -> {items:[...], sources:{...}}
- *   GET http://127.0.0.1:8130/feed?refresh=1  -> bypass the 10-minute cache
- *   GET http://127.0.0.1:8130/proxy?url=<url-encoded mp4>  (Range forwarded)
+ *   GET http://127.0.0.1:8140/health
+ *   GET http://127.0.0.1:8140/feed            -> {items:[...], sources:{...}}
+ *   GET http://127.0.0.1:8140/feed?refresh=1  -> bypass the 10-minute cache
+ *   GET http://127.0.0.1:8140/proxy?url=<url-encoded mp4>  (Range forwarded)
  *
  * Sources (merged, de-duplicated by id/videoUrl/shareUrl):
  *   1. feed.json in the repo (default URL below; override OOKA_FEED_URL).
@@ -30,20 +30,20 @@ var https = require('https');
 var url = require('url');
 
 var HOST = '127.0.0.1';
-/* v1.3.9: port moved to 8130. After module updates the OLD service
+/* v1.4.0: port moved to 8140. After module updates the OLD service
  * instance kept holding the old port and answered the new app with
  * stale items (no directUrl: TV showed direct=none, try 1/1). A fresh
- * port forces the new service; the app only probes 8130/8131. */
-var PORT = parseInt(process.env.OOKA_FEED_PORT, 10) || 8130;
+ * port forces the new service; the app only probes 8140/8141. */
+var PORT = parseInt(process.env.OOKA_FEED_PORT, 10) || 8140;
 var FEED_JSON_URL = process.env.OOKA_FEED_URL ||
-  'https://raw.githubusercontent.com/ayman-mamdoh/ooka-feed/main/feed.json?v=139' /* jsDelivr @main served stale v3 feed (0 social) on 2026-12-24 */;
+  'https://raw.githubusercontent.com/ayman-mamdoh/ooka-feed/main/feed.json?v=140' /* jsDelivr @main served stale v3 feed (0 social) on 2026-12-24 */;
 var CACHE_MS = 10 * 60 * 1000;
 var MAX_REDIRECTS = 5;
 var MAX_JSON_BYTES = 4 * 1024 * 1024; /* feed.json cap */
 
 function abortReq(r){try{if(r.destroy)r.destroy();else if(r.abort)r.abort();}catch(e){}}
 process.on('uncaughtException',function(e){try{console.log('Ooka Feed uncaught: '+(e&&e.message));}catch(x){}});
-var FALLBACK_SOCIAL_URLS = ["https://www.instagram.com/reel/DhU5yXNTPhg/", "https://facebook.com/reel/2624101188070035/", "https://www.tiktok.com/@aminuteofenglish/video/7722758531228683533/", "https://facebook.com/reel/1391000719693675/", "https://www.instagram.com/reel/DhUaA3CBv3L/", "https://www.tiktok.com/@aminuteofenglish/video/7722581464587439374/", "https://www.instagram.com/reel/DhTU8avOdnu/", "https://facebook.com/reel/1753228746588486/", "https://www.instagram.com/reel/DhTAOAdOSED/", "https://facebook.com/reel/1515331897196937/", "https://facebook.com/reel/1699763898360655/", "https://www.instagram.com/reel/DhSuyrFPgSr/", "https://facebook.com/reel/1666832801600277/", "https://www.instagram.com/reel/DhSUlFcOK7S/", "https://facebook.com/reel/1394643619295171/", "https://facebook.com/reel/3011282065922844/", "https://www.instagram.com/reel/DhR1WaqODwE/", "https://facebook.com/reel/1158135263754030/", "https://facebook.com/reel/993119610344944/", "https://www.instagram.com/reel/DhQJ27wzNaA/", "https://facebook.com/reel/1745002510524175/", "https://www.instagram.com/reel/DhPwEgwTHWO/", "https://facebook.com/reel/1548049060512370/", "https://facebook.com/reel/1156251950568388/"];
+var FALLBACK_SOCIAL_URLS = ["https://www.facebook.com/reel/1416897767020267/", "https://www.instagram.com/reel/DXsYn-ejWtZ/", "https://www.tiktok.com/@khaby.lame/video/6950627842518568197", "https://x.com/Barket/status/2131225077006168556", "https://www.facebook.com/reel/969250142613920/", "https://www.instagram.com/reel/DXKBRdPiIRr/", "https://www.tiktok.com/@khaby.lame/video/7043830473235205382", "https://x.com/SigmaMino/status/2129547287504326991", "https://www.facebook.com/reel/894434405957454/", "https://www.instagram.com/reel/DgHAJn_tm69/", "https://x.com/SpaceX/status/2115476295169814978", "https://www.facebook.com/reel/1908223760619100/", "https://www.instagram.com/reel/DdkJL4gR4Zv/", "https://www.tiktok.com/@seethehappening/video/7558181947047021879", "https://www.facebook.com/reel/2092463121323321/", "https://www.tiktok.com/@cuteandchubbycat/video/7611974682409061645", "https://www.facebook.com/reel/688594697490113/", "https://www.instagram.com/reel/DOrD8anCKNH/", "https://www.tiktok.com/@khaby.lame/video/7580406160730148118", "https://www.facebook.com/reel/1038885249177490/", "https://www.facebook.com/reel/2023463054906734/", "https://www.instagram.com/reel/DWtfiO0Diz5/", "https://www.facebook.com/reel/1035912325646872/", "https://www.facebook.com/reel/1332236995694572/", "https://www.facebook.com/reel/1107662662219489/", "https://www.instagram.com/reel/DfxavOtp3FA/", "https://www.facebook.com/reel/1179272811062417/"];
 
 function corsHeaders(extra) {
   var h = {
@@ -80,7 +80,7 @@ function fetchText(target, redirectsLeft, cb) {
     hostname: parsed.hostname,
     port: parsed.port || (parsed.protocol === 'https:' ? 443 : 80),
     path: parsed.path || '/',
-    headers: { 'User-Agent': 'OokaFeed/1.3.9 (Tizen TV)', 'Accept': 'application/json, application/rss+xml, text/xml, */*' }
+    headers: { 'User-Agent': 'OokaFeed/1.4.0 (Tizen TV)', 'Accept': 'application/json, application/rss+xml, text/xml, */*' }
   }, function (up) {
     var status = up.statusCode || 0;
     if (status >= 300 && status < 400 && up.headers.location && redirectsLeft > 0) {
@@ -104,7 +104,7 @@ function fetchText(target, redirectsLeft, cb) {
   req.setTimeout(6000, function () { abortReq(req); fin(new Error('timeout')); });
 }
 
-/* v1.3.9 social only. */
+/* v1.4.0 social only. */
 function cleanItem(raw, sourceName) {
   if (!raw || typeof raw !== 'object') return null;
   var videoUrl = typeof raw.videoUrl === 'string' ? raw.videoUrl : '';
@@ -127,7 +127,7 @@ function cleanItem(raw, sourceName) {
     duration: parseInt(raw.duration, 10) || 0,
     playable: !!videoUrl
   };
-  return null; /* v1.3.9 social only: direct/general items dropped */
+  return null; /* v1.4.0 social only: direct/general items dropped */
 }
 
 function decodeEntities(s) {
@@ -145,8 +145,8 @@ var CATEGORIES = [
 ];
 
 
-/* ===== Social reels resolver v1.3.9 (prototype, live-tested 2026-12-24) ===== */
-var SOCIAL_UA = 'Mozilla/5.0 (SMART-TV; Linux; Tizen 4.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/2.1 TV Safari/537.36 OokaFeed/1.3.9';
+/* ===== Social reels resolver v1.4.0 (prototype, live-tested 2026-12-24) ===== */
+var SOCIAL_UA = 'Mozilla/5.0 (SMART-TV; Linux; Tizen 4.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/2.1 TV Safari/537.36 OokaFeed/1.4.0';
 
 function socialFetch(target, headers, redirects, cb) {
   var p; try { p = url.parse(target); } catch (e) { p = null; }
@@ -208,7 +208,7 @@ function resolveX(shareUrl, cb) {
       formats.forEach(function (f) {
         var u = f.url || ''; if (!/\.mp4/.test(u)) return;
         var hgt = f.height || 0;
-        /* v1.3.9: smallest rendition - Tizen 4 HTML5 gave MEDIA_ERR_DECODE
+        /* v1.4.0: smallest rendition - Tizen 4 HTML5 gave MEDIA_ERR_DECODE
            (code 3) on 720p High-profile social files; SD decodes. */
         if (!best || (hgt > 0 && hgt < (best.height || 99999)))
           best = { url: u, height: hgt, width: f.width || 0 };
@@ -233,7 +233,7 @@ function resolveTikTok(shareUrl, cb) {
     socialFetch(shareUrl, { 'Referer': 'https://www.tiktok.com/' }, 5, function (e2, html, finalUrl, setCookie) {
       if (e2) return cb(new Error('tiktok: oembed=' + (embedOk ? 'ok(iframe only)' : err.message) + '; page=' + e2.message));
       var play = '';
-      /* v1.3.9: smallest bitrateInfo rendition if several are offered. */
+      /* v1.4.0: smallest bitrateInfo rendition if several are offered. */
       var bi = html.match(/"Bitrate":(\d+)[\s\S]{0,400}?"UrlList":\["([^"]+)"/g);
       if (bi && bi.length > 1) {
         var cands = bi.map(function (b) {
@@ -267,7 +267,7 @@ function resolveInstagram(shareUrl, cb) {
   socialFetch(embed, { 'Referer': 'https://www.instagram.com/' }, 5, function (err, html) {
     if (err) return cb(new Error('ig embed: ' + err.message));
     var v = '';
-    /* v1.3.9: if video_versions are present pick the smallest width
+    /* v1.4.0: if video_versions are present pick the smallest width
        (SD decodes on Tizen 4; 720p High gave code 3). Embed pages
        currently expose only one 720p video_url - then that is used. */
     var vv = html.match(/"video_versions":\[([\s\S]*?)\]/);
@@ -291,12 +291,12 @@ function resolveInstagram(shareUrl, cb) {
   });
 }
 
-/* ---- Facebook: plugins/video.php sd_src first (v1.3.9) ---- */
+/* ---- Facebook: plugins/video.php sd_src first (v1.4.0) ---- */
 function resolveFacebook(shareUrl, cb) {
   var plugin = 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(shareUrl) + '&show_text=0';
   socialFetch(plugin, { 'Referer': 'https://www.facebook.com/' }, 5, function (err, html) {
     if (err) return cb(new Error('fb plugin: ' + err.message));
-    /* v1.3.9: SD first. Live probe 2026-12-24: hd_src = 720x1280
+    /* v1.4.0: SD first. Live probe 2026-12-24: hd_src = 720x1280
        H.264 High (TV HTML5 code 3 decode error), sd_src = 360x640
        H.264 Main - the rendition Tizen 4 can actually decode.
        No transcode possible (no ffmpeg on TV), so pick SD at source. */
@@ -339,7 +339,7 @@ var streamRegistry={};
 var cacheByLimit = {};
 
 function buildFeed(force, limit, cb) {
-  limit = Math.max(1, Math.min(24, parseInt(limit,10) || 24));
+  limit = Math.max(1, Math.min(36, parseInt(limit,10) || 36));
   var cached = cacheByLimit[limit];
   if (!force && cached && (Date.now() - cached.at) < CACHE_MS) return cb(null, cached.payload);
   var startedAt = Date.now();
@@ -361,7 +361,7 @@ function buildFeed(force, limit, cb) {
       return { id: c.id, nameAr: c.nameAr, count: n };
     });
     status.ms = Date.now() - startedAt;
-    var payload = { app: 'Ooka Feed', version: '1.3.9', generatedAt: new Date().toISOString(), sources: status, categories: cats, items: items };
+    var payload = { app: 'Ooka Feed', version: '1.4.0', generatedAt: new Date().toISOString(), sources: status, categories: cats, items: items };
     cacheByLimit[limit] = { at: Date.now(), payload: payload };
     cb(null, payload);
   }
@@ -405,7 +405,7 @@ function buildFeed(force, limit, cb) {
                 if (e7 || !it || !it.videoUrl) { fail.push(u.split('/')[2] + ': ' + (e7 ? e7.message : 'no mp4')); }
                 else {
                   streamRegistry[it.id] = { url: it.videoUrl, referer: it.referer || it.shareUrl, cookie: it.cookie || '', at: Date.now() };
-                  /* v1.3.9: keep direct CDN url too. TV playback via /stream
+                  /* v1.4.0: keep direct CDN url too. TV playback via /stream
                      failed for every social item though stream returned 206
                      locally, so the app now tries HTML5/AVPlay DIRECT first
                      and only falls back to the loopback stream (needed for
@@ -440,7 +440,7 @@ function proxyRequest(req, res, target, redirectsLeft, extraHeaders) {
   if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) {
     return sendJson(res, 400, { error: 'bad url' });
   }
-  var headers = { 'User-Agent': 'OokaFeed/1.3.9 (Tizen TV)', 'Accept': '*/*' };
+  var headers = { 'User-Agent': 'OokaFeed/1.4.0 (Tizen TV)', 'Accept': '*/*' };
   if (req.headers.range) headers.Range = req.headers.range;
   if (extraHeaders) for (var hk in extraHeaders) if (extraHeaders[hk]) headers[hk] = extraHeaders[hk];
   var lib = parsed.protocol === 'https:' ? https : http;
@@ -476,7 +476,7 @@ var server = http.createServer(function (req, res) {
   var parsed = url.parse(req.url || '/', true);
   var path = parsed.pathname || '/';
   if (req.method === 'OPTIONS') { res.writeHead(204, corsHeaders({})); return res.end(); }
-  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.3.9', port: PORT });
+  if (path === '/health') return sendJson(res, 200, { ok: true, app: 'Ooka Feed', version: '1.4.0', port: PORT });
   if (path === '/feed') {
     return buildFeed(parsed.query.refresh === '1', parsed.query.limit, function (err, payload) {
       if (err) return sendJson(res, 502, { error: err.message });
@@ -498,10 +498,10 @@ var server = http.createServer(function (req, res) {
 });
 
 server.on('error', function (err) {
-  if (err && err.code === 'EADDRINUSE' && PORT === 8130) {
-    /* Something already holds 8130: fall back to 8131 (app probes both,
+  if (err && err.code === 'EADDRINUSE' && PORT === 8140) {
+    /* Something already holds 8140: fall back to 8141 (app probes both,
        and the app accepts any service version). */
-    PORT = 8131;
+    PORT = 8141;
     try { server.listen(PORT, HOST); } catch (e) {}
     return;
   }
