@@ -1,6 +1,6 @@
 {
- "comment": "Ooka Feed v1.3.5: social reels only (Facebook/Instagram/TikTok/X), resolved live by TV service, direct CDN playback first with stream fallback, no login. Auto-refresh every 10 minutes.",
- "version": 10,
+ "comment": "Ooka Feed v1.3.6: social reels only (Facebook/Instagram/TikTok/X), resolved live by TV service, loopback stream playback first with direct CDN fallback, no login. Auto-refresh every 10 minutes.",
+ "version": 11,
  "categories": [
   {
    "id": "all",
